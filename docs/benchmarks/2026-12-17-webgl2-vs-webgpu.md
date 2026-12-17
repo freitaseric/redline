@@ -118,7 +118,7 @@ O Chrome não expõe nome do dispositivo ao WebGPU; identificar a GPU no WebGPU 
 - Memória: só a memória linear do WASM. Memória de GPU e da aba **não** foram medidas nem estimadas.
 - n=1 (frio) e n=3 (quente) por combinação; sem intervalo de confiança.
 - Ordem fixa (WebGL2 antes de WebGPU) na mesma aba; efeitos de ordem não controlados.
-- Captura de `ERROR` do Bevy depende do prefixo `%cERROR` no `console.log`; no Safari o Bevy loga sem `%c`, então o `errors` da página não pegaria o erro (o console foi lido pelo responsável humano).
+- Captura de `ERROR` do Bevy depende do prefixo `%cERROR` no `console.log`; no Safari WebGPU o `?bench` não chega a exibir resultado, então o erro veio do console lido pelo responsável humano.
 - Safari: tempos arredondados a 1 ms; n=1 com cache quente (WebGL2).
 - Instrumentação no runtime: o sistema de medição roda em todo build (custo de 8 KB); na RL-004, removê-lo ou torná-lo feature opcional.
 
