@@ -49,7 +49,9 @@ Investigado no código instalado: o backend é escolhido **na compilação** (`b
 |---|---|---|
 | `redline_bg.wasm` | `a3645de8d221fc6268cef20b59ea579b0c092e75215262a25ae95c12d227151b` | `ec925b84d0aad4ef29ce935419c8973e4c338b2c88cd3f7116a7a5f02c15e7da` |
 | `redline.js` | `b0f579e07b7c97e467e37633162f2cfec9619b899a47e54468369d56a9506b31` | `dd531d60dfa459ed016a48b4e28f60649f686709655f1a41abd30e0291304e2d` |
-| `index.html` | `11f343079603ef9f729c4a10a6f14263e37f33cec38ed04e28f2b374d6ae0c08` | igual |
+| `index.html` (das medições) | `11f343079603ef9f729c4a10a6f14263e37f33cec38ed04e28f2b374d6ae0c08` | igual |
+
+Após a revisão independente, `web/index.html` passou a `849fdf46…`: coleta, interceptação do console e rodapé só com `?bench`, e a sonda de adaptador tolera `GPUAdapter.info` ausente. O caminho de medição não mudou; conferido no Chrome 159 (modo normal sem rodapé; `?bench` com 1798 quadros e sem erros).
 | bruto (`cargo`) | `407ee5d7…` | `a3107a7c…` |
 
 Rebuild com cache reproduziu o mesmo SHA-256 do WebGL2. Nenhum caminho local nos artefatos (verificação do `build.sh` e busca pelo nome do usuário: 0). Instrumentação: +8.116 bytes no `.wasm` final do WebGL2 em relação à RL-002 (`b43d861b…`, 18.428.474), +2.789 em Brotli.
@@ -70,6 +72,7 @@ Todas: 1798–1799 quadros na janela, `errors: []`, `contextLost: false`, canvas
 
 ### Fora da série (observado, não comparável)
 - **Primeira carga WebGPU neste perfil do Chrome** (build anterior à correção da janela, `.wasm` `4c39f82c…`): pronto em **5080 ms**; um quadro de **4081 ms** no início entrou na janela. Foi o que motivou excluir quadros iniciados no aquecimento. Hipótese: compilação inicial de shaders/pipelines (não medida). Equivale aos 7607 ms da primeira carga WebGL2 na RL-002.
+- WebGPU sem `?bench` no Chrome, depois da série (n=1): pronto em **5734 ms**. Hipótese: o cache de shaders não foi reaproveitado; reforça que o boot do WebGPU com shaders frios é de vários segundos.
 - Execuções WebGL2 anteriores à versão final da página (mesmo `.wasm` de antes da correção) deram números da mesma faixa e foram descartadas.
 
 ### Adaptador e backend
@@ -117,6 +120,7 @@ O Chrome não expõe nome do dispositivo ao WebGPU; identificar a GPU no WebGPU 
 - FPS limitado pelo vsync: mede ritmo de apresentação, não custo de GPU. Frame time é o intervalo entre `Update`s do Bevy, não tempo de GPU.
 - Memória: só a memória linear do WASM. Memória de GPU e da aba **não** foram medidas nem estimadas.
 - n=1 (frio) e n=3 (quente) por combinação; sem intervalo de confiança.
+- No `?bench`, "pronto" inclui o `requestAdapter()` da página (nos dois backends): não comparar direto com a RL-002.
 - Ordem fixa (WebGL2 antes de WebGPU) na mesma aba; efeitos de ordem não controlados.
 - Captura de `ERROR` do Bevy depende do prefixo `%cERROR` no `console.log`; no Safari WebGPU o `?bench` não chega a exibir resultado, então o erro veio do console lido pelo responsável humano.
 - Safari: tempos arredondados a 1 ms; n=1 com cache quente (WebGL2).

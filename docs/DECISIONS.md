@@ -16,8 +16,8 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 - E6: E2 confirmado no código instalado (`bevy_render-0.20.1/src/settings.rs:72-82`): backend escolhido na compilação; features de crate `webgl2` (padrão) e `webgpu`.
 - E7: os dois builds rodam a cena no Chrome sem erros; frame time igual, no teto do vsync (p50 16,6–16,7 ms, p95 17,7–18,0 ms).
 - E8: WebGPU: `.wasm` Brotli 2.680.362 vs 3.220.676 bytes (−16,8%); memória linear 43,5 vs 26,6 MB; sombra com borda dura vs suave; sem nome de adaptador.
-- E10: Safari 27.3 padrão: WebGL2 roda (p50 17 ms, p95 18 ms, sem erros); WebGPU obtém adaptador mas o Bevy encerra com `Fragment module is invalid` (validação do shader), tela preta. `navigator.gpu` presente não garante que o build WebGPU funcione.
 - E9: no WebGL2 o Bevy desativa OIT, BackgroundMotionVectors, SSAO e Atmosphere; no WebGPU todos carregam. [Relatório](benchmarks/2026-12-17-webgl2-vs-webgpu.md)
+- E10: Safari 27.3 padrão: WebGL2 roda (p50 17 ms, p95 18 ms, sem erros); WebGPU obtém adaptador mas o Bevy encerra com `Fragment module is invalid` (validação do shader), tela preta. `navigator.gpu` presente não garante que o build WebGPU funcione.
 
 ## Abertas
 | ID | Hipótese / pergunta | Evidência necessária | Risco | Critério de decisão | Tarefa |

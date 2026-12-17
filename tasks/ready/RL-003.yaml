@@ -44,4 +44,7 @@ notes: |
   backends, verificação de caminhos locais, Chrome 159 e Safari 27.3.
   Não verificado: qual shader o Safari rejeita, causa da sombra divergente e dos +17 MB, desempenho em cena
   representativa, outros navegadores. README cita dist/ na raiz (fora do allowed_scope; agora dist/<backend>/).
+  Revisão independente (code-reviewer): aprovar com ressalvas; corrigido o rodapé/console fora do ?bench e a
+  sonda de adaptador (web/index.html, conferido no Chrome); ressalvas baixas restantes no relatório e nesta nota
+  (JSON via {:?}, shasum ausente em Linux, dist/index.html antigo na raiz). Correção não revisada.
   Proposta para o Product Owner: WebGL2 como build único; D-03 continua VALIDANDO até a decisão.
