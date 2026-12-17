@@ -32,4 +32,10 @@ deliverables:
 - crate único
 - web/index.html
 - docs/benchmarks/ com o primeiro registro
-notes: ''
+notes: |
+  Branch task/RL-002-bevy-wasm-boot; código em 3b8a833. Implementado pelo Claude Code (coordenador).
+  Plano: crate único com features mínimas do Bevy; cena em src/main.rs; chamada JS isolada em src/web.rs; web/index.html e web/build.sh; medir tamanho e boot.
+  Entregáveis: Cargo.toml, Cargo.lock, src/, web/, docs/benchmarks/2026-12-17-boot-cena-3d.md.
+  Verificado: build wasm --locked; clippy -D warnings (nativo e wasm); fmt; cargo test (0 testes); Chrome 159 sem erro no console em 127.0.0.1; nativo com Metal.
+  Pendente antes de VERIFY: teste no Safari 27.3 (depende do responsável humano).
+  Não verificado: aparência da janela nativa, FPS, frame time, memória.

@@ -37,6 +37,13 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 | D-20 | Git LFS para assets binários | tamanho dos primeiros assets | repositório inchado | decidir antes do primeiro binário grande | M2 |
 | D-21 | Níveis de qualidade gráfica escalável e limites de shaders por backend (WebGL2 não tem compute) | mesma cena nos dois backends, com e sem sombras/pós-processamento | visual divergente; efeitos só-WebGPU | cada nível dentro do frame budget e com fallback WebGL2 | RL-003 |
 
+## Em validação (RL-002, aguarda Safari e revisão)
+| ID | Situação | Evidência |
+|----|----------|-----------|
+| D-01 | VALIDANDO | cena 3D no Chrome 159 com WebGL2; `.wasm` 3,2 MB (Brotli 11); boot 7,6 s na primeira carga. [Registro](benchmarks/2026-12-17-boot-cena-3d.md) |
+| D-07 | VALIDANDO | `web/build.sh` (`cargo` + `wasm-bindgen` + `wasm-opt`), sem Trunk. Dois backends e SW ainda não testados |
+| D-17 | VALIDANDO | mesmo código compila e roda nativo (Metal) e WASM; único `cfg` em `src/main.rs` + `src/web.rs` |
+
 ## Riscos Web-first/PWA
 | Risco | Mitigação |
 |-------|-----------|
