@@ -95,13 +95,17 @@ O Chrome não expõe nome do dispositivo ao WebGPU; identificar a GPU no WebGPU 
 
 - WebGL2: 1799 quadros, `errors: []`, `contextLost: false`, DPR 2; `AdapterInfo`: `Apple GPU`, `WebGL 2.0`, `device_type: Other`. Cache frio confirmado por `transferSize` 18.436.890, quente por 0. Sombra com borda suave, como no Chrome.
 - O Safari arredonda `performance.now()` a 1 ms: frame times saem inteiros (16,7 ms vira 17).
-- `navigator.gpu` existe e devolve adaptador (`vendor: apple`, `architecture: apple`), mas o build WebGPU não renderiza. Causa: PENDENTE (console).
+- `navigator.gpu` existe e devolve adaptador (`vendor: apple`, `architecture: apple`); o wgpu obtém o adaptador (`AdapterInfo { name: "apple", backend: BrowserWebGpu }`).
+- **WebGPU falha no Safari 27.3 padrão.** Console (responsável humano): `ERROR … bevy_render-0.20.1/src/error_handler.rs:139 Caught rendering error: Fragment module is invalid`, seguido de `error_handler.rs:79 Quitting the application due to Validation RenderError`. O Safari rejeita na validação um shader de fragmento que o Chrome aceita; o Bevy encerra o app e o canvas fica preto. Antes do erro: `GPU clustering is supported`, `Some GPU preprocessing are limited on this device`.
+- Qual shader é rejeitado: **não identificado** (o log não diz). Hipótese: diferença entre o compilador WGSL do WebKit e o do Chrome diante do WGSL gerado pelo Bevy/naga. Não é corrigível dentro da RL-003 sem alterar dependências.
+- A página mostrou "Pronto em 353 ms": o sinal de pronto (3º `Update`) dispara antes de o Bevy encerrar, então **não** prova que algo foi desenhado. O `?bench` não exibe resultado nesse caso (o rodapé fica vazio).
+- Execuções com cache quente no Safari: n=1 por WebGL2 (o protocolo previa 3); WebGPU sem execução válida.
 
 ## Análise
-1. **Compatibilidade:** Chrome roda os dois. Safari pendente. Um build WebGPU falha onde não houver `navigator.gpu` (não há troca em tempo de execução); WebGL2 é o único build com cobertura comprovada em dois navegadores (RL-002).
-2. **Adaptadores:** `navigator.gpu` e adaptador presentes no Chrome. Informação de adaptador mais pobre no WebGPU.
-3. **Estabilidade:** sem erros nem perda de contexto em 8 execuções (240 s medidos). Uma execução WebGPU teve máximo de 40,6 ms; a primeira carga WebGPU travou ~4 s.
-4. **FPS e frame time:** empate. Os dois ficam no teto do vsync (60 Hz): p50 16,6–16,7 ms, p95 17,7–18,0 ms. **Esta cena não separa os backends em desempenho.**
+1. **Compatibilidade:** WebGL2 roda no Chrome 159 e no Safari 27.3. WebGPU roda só no Chrome: no Safari, com `navigator.gpu` e adaptador presentes, o Bevy encerra por shader inválido. Um build WebGPU também falharia onde não houver `navigator.gpu` (não há troca em tempo de execução). Ter `navigator.gpu` **não** garante que o build WebGPU funcione.
+2. **Adaptadores:** `navigator.gpu` e adaptador presentes nos dois navegadores. Informação de adaptador mais pobre no WebGPU (vazio no Chrome, `apple` no Safari).
+3. **Estabilidade:** Chrome sem erros nem perda de contexto em 8 execuções (240 s medidos); uma execução WebGPU teve máximo de 40,6 ms e a primeira carga WebGPU travou ~4 s. Safari: WebGL2 sem erros (2 execuções); WebGPU encerra no boot.
+4. **FPS e frame time:** empate no Chrome; os dois ficam no teto do vsync (60 Hz): p50 16,6–16,7 ms, p95 17,7–18,0 ms. Safari WebGL2 igual (p50 17, p95 18, ms inteiros). **Esta cena não separa os backends em desempenho.**
 5. **Memória linear:** WebGPU +17 MB (43,5–43,9 MB vs 26,6 MB). Causa não investigada (hipótese: mais plugins de render ativos).
 6. **Carregamento:** cache quente 181–282 ms (WebGPU) vs 218–343 ms (WebGL2); diferença dentro da variação de n=3. Primeira carga com shaders frios: 5,1 s (WebGPU, este perfil) e 7,6 s (WebGL2, RL-002), não comparáveis entre si.
 7. **Tamanho:** WebGPU menor: −16,8% em Brotli (−0,54 MB).
@@ -114,11 +118,12 @@ O Chrome não expõe nome do dispositivo ao WebGPU; identificar a GPU no WebGPU 
 - Memória: só a memória linear do WASM. Memória de GPU e da aba **não** foram medidas nem estimadas.
 - n=1 (frio) e n=3 (quente) por combinação; sem intervalo de confiança.
 - Ordem fixa (WebGL2 antes de WebGPU) na mesma aba; efeitos de ordem não controlados.
-- Captura de `ERROR` do Bevy depende do prefixo `%cERROR` no `console.log`.
+- Captura de `ERROR` do Bevy depende do prefixo `%cERROR` no `console.log`; no Safari o Bevy loga sem `%c`, então o `errors` da página não pegaria o erro (o console foi lido pelo responsável humano).
+- Safari: tempos arredondados a 1 ms; n=1 com cache quente (WebGL2).
 - Instrumentação no runtime: o sistema de medição roda em todo build (custo de 8 KB); na RL-004, removê-lo ou torná-lo feature opcional.
 
 ## Conclusão técnica (medido)
-No Chrome 159, os dois backends rodam a cena sem erros, com frame time igual (teto do vsync). WebGPU é 0,54 MB menor em Brotli, usa 17 MB a mais de memória linear, expõe menos dados do adaptador e renderiza a sombra diferente. A cena atual não mostra ganho de desempenho do WebGPU.
+WebGL2 roda nos dois navegadores, sem erros. WebGPU roda no Chrome 159, mas **não** no Safari 27.3 padrão (shader de fragmento rejeitado, app encerrado), mesmo com adaptador disponível. Onde os dois rodam, o frame time é igual (teto do vsync). WebGPU é 0,54 MB menor em Brotli, usa 17 MB a mais de memória linear, expõe menos dados do adaptador e renderiza a sombra diferente. A cena atual não mostra ganho de desempenho do WebGPU.
 
 ## Recomendação (proposta, decisão do Product Owner)
-Manter **WebGL2 como build único de produção** por enquanto e manter o build WebGPU compilável como experimento (custo: uma feature e um parâmetro no `build.sh`). Pelo critério da D-03 ("dois builds só se WebGPU trouxer ganho medido ou necessário"), não há ganho medido de desempenho; o ganho de tamanho (−17%) não compensa dobrar build e testes nem a divergência visual. Reavaliar com uma cena representativa (pista, carro, mais luzes) quando houver, ou se um recurso necessário exigir WebGPU (D-21). O resultado do Safari pode reforçar ou mudar esta recomendação.
+Manter **WebGL2 como build único de produção** por enquanto e manter o build WebGPU compilável como experimento (custo: uma feature e um parâmetro no `build.sh`). Pelo critério da D-03 ("dois builds só se WebGPU trouxer ganho medido ou necessário"), não há ganho medido de desempenho; o ganho de tamanho (−17%) não compensa dobrar build e testes, a divergência visual nem a falha no Safari (2º navegador da matriz). Se um dia houver dois builds, o loader não pode escolher só por `navigator.gpu`: o Safari passa nesse teste e falha. Reavaliar com uma cena representativa, a cada upgrade do Bevy (com teste no Safari), ou se um recurso necessário exigir WebGPU (D-21). Vale relatar o erro do Safari ao Bevy/wgpu, depois de isolar o shader (fora do escopo desta tarefa).

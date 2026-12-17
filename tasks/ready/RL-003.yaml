@@ -1,7 +1,7 @@
 ---
 id: RL-003
 title: Comparar WebGL2 e WebGPU
-status: IN_PROGRESS
+status: VERIFY
 objective: Decidir a estratégia de backend gráfico.
 context: 'D-03: em Bevy 0.20.1 o backend é escolhido no build (E2).'
 assignee: graphics-engineer
@@ -35,4 +35,13 @@ notes: |
   Desbloqueada pelo responsável humano em 2026-12-17: termcolor 1.4.1 (Unlicense OR MIT) e Cargo.lock autorizados;
   metodologia 1 frio + 3 quentes por navegador x backend. termcolor não é compilado em nenhum build (cargo tree).
   Código em eb9237a. Chrome 159: 8 execuções, sem erros; relatório docs/benchmarks/2026-12-17-webgl2-vs-webgpu.md.
-  Pendente: Safari 27.3 (responsável humano), depois revisão independente.
+  Safari 27.3 (responsável humano): WebGL2 ok (frio + 1 quente; n=1 quente em vez de 3); WebGPU falha
+  (Fragment module is invalid, Bevy encerra) com adaptador presente.
+  Entregáveis: Cargo.toml, Cargo.lock, src/bench.rs, src/main.rs, src/web.rs, web/build.sh, web/index.html,
+  docs/benchmarks/2026-12-17-webgl2-vs-webgpu.md (+2 capturas), DECISIONS (D-03, D-07, D-21, E6-E10),
+  WEB_PLATFORM, TDD, PERFORMANCE_BUDGET.
+  Verificado: cargo test --locked (2), clippy -D warnings (nativo, wasm webgl2, wasm webgpu), fmt, build dos dois
+  backends, verificação de caminhos locais, Chrome 159 e Safari 27.3.
+  Não verificado: qual shader o Safari rejeita, causa da sombra divergente e dos +17 MB, desempenho em cena
+  representativa, outros navegadores. README cita dist/ na raiz (fora do allowed_scope; agora dist/<backend>/).
+  Proposta para o Product Owner: WebGL2 como build único; D-03 continua VALIDANDO até a decisão.
