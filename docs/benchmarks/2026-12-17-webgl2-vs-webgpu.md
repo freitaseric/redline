@@ -86,8 +86,16 @@ O Chrome não expõe nome do dispositivo ao WebGPU; identificar a GPU no WebGPU 
 - WebGL2 desativa, com `WARN`: OIT, BackgroundMotionVectors, SSAO, Atmosphere (sem compute shaders). WebGPU carrega todos, sem `WARN`.
 - **Sombra:** borda suave no WebGL2, borda dura no WebGPU ([WebGL2](2026-12-17-webgl2-vs-webgpu-chrome-webgl2.jpg), [WebGPU](2026-12-17-webgl2-vs-webgpu-chrome-webgpu.jpg)). Cubo, chão, cores e câmera iguais a olho. Causa **não investigada**.
 
-## Resultados: Safari 27.3
-Pendente: execução pelo responsável humano com o mesmo protocolo. Até lá, **nenhum** resultado de Safari para a RL-003; disponibilidade do WebGPU no Safari **não comprovada**.
+## Resultados: Safari 27.3 (executado pelo responsável humano, capturas de tela)
+| Backend | Cache | FPS médio | p50 (ms) | p95 (ms) | p99 (ms) | máx. (ms) | `.wasm` baixado (ms) | `init()` (ms) | pronto (ms) | memória linear (bytes) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| WebGL2 | frio | 60 | 17 | 18 | 18 | 33 | 36 | 167 | 408 | 26.607.616 |
+| WebGL2 | quente 1 | 60 | 17 | 18 | 18 | 20 | 69 | 190 | 396 | 26.607.616 |
+| WebGPU | — | não carregou: tela preta, sem resultado | | | | | | | | |
+
+- WebGL2: 1799 quadros, `errors: []`, `contextLost: false`, DPR 2; `AdapterInfo`: `Apple GPU`, `WebGL 2.0`, `device_type: Other`. Cache frio confirmado por `transferSize` 18.436.890, quente por 0. Sombra com borda suave, como no Chrome.
+- O Safari arredonda `performance.now()` a 1 ms: frame times saem inteiros (16,7 ms vira 17).
+- `navigator.gpu` existe e devolve adaptador (`vendor: apple`, `architecture: apple`), mas o build WebGPU não renderiza. Causa: PENDENTE (console).
 
 ## Análise
 1. **Compatibilidade:** Chrome roda os dois. Safari pendente. Um build WebGPU falha onde não houver `navigator.gpu` (não há troca em tempo de execução); WebGL2 é o único build com cobertura comprovada em dois navegadores (RL-002).
