@@ -1,7 +1,7 @@
 ---
 id: RL-002
 title: Boot de Bevy em WASM com cena 3D
-status: VERIFY
+status: ACCEPTED
 objective: Iniciar um runtime WASM no navegador e renderizar uma cena 3D simples.
 context: Valida D-01, D-07 e D-17. Itens 1 e 2 do marco M1.
 assignee: systems-architect
@@ -41,4 +41,5 @@ notes: |
   Console do Safari conferido pelo responsável humano: sem erros.
   Não verificado: aparência da janela nativa, backend gráfico no Safari, FPS, frame time, memória.
   Após revisão independente, por decisão do responsável humano: caminhos locais removidos do .wasm (--remap-path-prefix em web/build.sh) e docs corrigidas; README.md editado fora do allowed_scope com essa autorização.
-  Build corrigido testado no Chrome e no Safari (responsável humano: sem erros). I1 (sem WebGL2) fica para a RL-004. Aguarda nova revisão independente.
+  Build corrigido testado no Chrome e no Safari (responsável humano: sem erros). I1 (sem WebGL2) fica para a RL-004. Revisões independentes do code-reviewer concluídas (ajustes em f0dd343 posteriores, não revisados).
+  Aceita pelo responsável humano em 2026-12-17.
