@@ -1,7 +1,7 @@
 ---
 id: RL-002
 title: Boot de Bevy em WASM com cena 3D
-status: IN_PROGRESS
+status: VERIFY
 objective: Iniciar um runtime WASM no navegador e renderizar uma cena 3D simples.
 context: Valida D-01, D-07 e D-17. Itens 1 e 2 do marco M1.
 assignee: systems-architect
@@ -38,5 +38,5 @@ notes: |
   Entregáveis: Cargo.toml, Cargo.lock, src/, web/, docs/benchmarks/2026-12-17-boot-cena-3d.md.
   Verificado: build wasm --locked; clippy -D warnings (nativo e wasm); fmt; cargo test (0 testes); Chrome 159 sem erro no console em 127.0.0.1; nativo com Metal.
   Safari 27.3 (responsável humano): cena renderizada; boot 2600 ms na primeira carga, 400 ms na recarga.
-  Pendente antes de VERIFY: conferir o console do Safari.
-  Não verificado: aparência da janela nativa, FPS, frame time, memória.
+  Console do Safari conferido pelo responsável humano: sem erros.
+  Não verificado: aparência da janela nativa, backend gráfico no Safari, FPS, frame time, memória.
