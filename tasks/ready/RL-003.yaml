@@ -47,4 +47,6 @@ notes: |
   Revisão independente (code-reviewer): aprovar com ressalvas; corrigido o rodapé/console fora do ?bench e a
   sonda de adaptador (web/index.html, conferido no Chrome); ressalvas baixas restantes no relatório e nesta nota
   (JSON via {:?}, shasum ausente em Linux, dist/index.html antigo na raiz). Correção não revisada.
-  Proposta para o Product Owner: WebGL2 como build único; D-03 continua VALIDANDO até a decisão.
+  D-03 ACEITA pelo Product Owner em 2026-12-17 (WebGL2 único em produção; WebGPU experimental); registrada em
+  DECISIONS, WEB_PLATFORM, TDD e no relatório (063e53b), com as limitações preservadas.
+  f5f30e6 conferido no Chrome 159 (DPR 1, só funcional): sem ?bench nada aparece nem é interceptado; ?bench funciona.
