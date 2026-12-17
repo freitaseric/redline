@@ -1,0 +1,37 @@
+---
+id: RL-003
+title: Comparar WebGL2 e WebGPU
+status: BLOCKED
+objective: Decidir a estratégia de backend gráfico.
+context: 'D-03: em Bevy 0.20.1 o backend é escolhido no build (E2).'
+assignee: graphics-engineer
+reviewer: code-reviewer
+priority: P0
+dependencies:
+- RL-002
+allowed_scope:
+- Cargo.toml
+- src/
+- web/
+- docs/
+constraints: []
+acceptance_criteria:
+- build de cada backend gerado
+- tamanho, FPS, frame time e diferenças visuais medidos por navegador
+- D-03 com recomendação
+verification:
+- rodar os dois builds na mesma cena e hardware
+autonomy: review_required
+deliverables:
+- relatório em docs/benchmarks/
+- D-03 atualizado
+notes: |
+  Branch task/RL-003-webgl2-vs-webgpu, criada a partir de a66485d (RL-002 aceita; main ainda sem a RL-002).
+  Plano: features de crate webgl2 (padrão) e webgpu (--no-default-features), um backend por build;
+  web/build.sh <backend> grava em dist/<backend>/ com target/<backend>/ próprio; src/bench.rs mede Time<Real>
+  (5 s de aquecimento, 30 s de janela, p50/p95/p99) e envia JSON com AdapterInfo à página; web/index.html em
+  ?bench fixa o canvas em 1280x720 CSS e coleta boot, cache, memória linear, erros e perda de contexto;
+  3 execuções por navegador x backend x cache (frio/quente); Safari executado pelo responsável humano.
+  BLOQUEADA: o build webgpu exige mudar o Cargo.lock (fora do allowed_scope) e baixar termcolor 1.4.1
+  (novo pacote, via naga wgsl-out/codespan-reporting). Aguarda autorização do responsável humano.
+

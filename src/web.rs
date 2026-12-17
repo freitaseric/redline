@@ -1,4 +1,4 @@
-//! Browser-only code: the runtime's single call into the page.
+//! Browser-only code: the runtime's calls into the page.
 
 use bevy::prelude::*;
 use wasm_bindgen::prelude::*;
@@ -7,6 +7,13 @@ use wasm_bindgen::prelude::*;
 extern "C" {
     #[wasm_bindgen(js_name = redlineReady)]
     fn redline_ready();
+    #[wasm_bindgen(js_name = redlineBench)]
+    fn redline_bench(json: &str);
+}
+
+/// Hands the benchmark summary (JSON) to the page once.
+pub fn report_bench(json: &str) {
+    redline_bench(json);
 }
 
 /// Tells the page once that frames are running (third `Update`, so two were rendered).
