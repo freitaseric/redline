@@ -12,7 +12,14 @@ sysroot=$(rustc --print sysroot)
 commit=$(rustc -vV | sed -n 's/^commit-hash: //p')
 # \037 separates flags, so paths with spaces work. Existing RUSTFLAGS are kept.
 sep=$(printf '\037')
-flags=${CARGO_ENCODED_RUSTFLAGS:-$(printf %s "${RUSTFLAGS:-}" | tr ' ' "$sep")}
+# shortcut: this overrides rustflags from .cargo/config.toml (none today), merge them here if one is added.
+flags=${CARGO_ENCODED_RUSTFLAGS:-}
+if [ -z "$flags" ]; then
+    # Word splitting drops the empty arguments that stray spaces would create.
+    set -f
+    for flag in ${RUSTFLAGS:-}; do flags="${flags:+$flags$sep}$flag"; done
+    set +f
+fi
 for map in "$HOME=/home" "$cargo_home=/cargo" "$sysroot/lib/rustlib/src/rust=/rustc/$commit" "$root=/redline"; do
     flags="${flags:+$flags$sep}--remap-path-prefix=$map"
 done
