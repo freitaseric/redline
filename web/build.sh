@@ -1,16 +1,26 @@
 #!/bin/sh
 # Builds one backend of the web version into dist/<backend>/ (RL-003: one backend per build).
-# Usage: web/build.sh [webgl2|webgpu]. Serve with: python3 -m http.server 8080 -d dist
+# Usage: web/build.sh [webgl2|webgpu] [bench]. Serve with: python3 -m http.server 8080 -d dist
+# Production is webgl2 without bench (D-03, RL-004). "bench" compiles the frame-time measurement
+# (feature bench, src/bench.rs) into dist/<backend>-bench/; open that build with ?bench.
+# DIST_DIR (default dist) changes the output root.
 set -eu
 cd "$(dirname "$0")/.."
 
+usage="usage: $0 [webgl2|webgpu] [bench]"
 backend=${1:-webgl2}
 case $backend in
     webgl2) features= ;;
     webgpu) features="--no-default-features --features webgpu" ;;
-    *) echo "usage: $0 [webgl2|webgpu]" >&2; exit 2 ;;
+    *) echo "$usage" >&2; exit 2 ;;
 esac
-out=dist/$backend
+variant=$backend
+case ${2:-} in
+    "") ;;
+    bench) features="$features --features bench"; variant=$backend-bench ;;
+    *) echo "$usage" >&2; exit 2 ;;
+esac
+out=${DIST_DIR:-dist}/$variant
 
 # Keep this machine's absolute paths out of the artifacts. When several prefixes match,
 # rustc applies the last one, so HOME (the catch-all) comes first.
@@ -18,9 +28,9 @@ root=$(pwd -P)
 home=${HOME%/}
 cargo_home=${CARGO_HOME:-$home/.cargo}
 cargo_home=${cargo_home%/}
-# One target dir per backend keeps each raw .wasm. Resolved, so that cargo and the remap below see the same path.
-mkdir -p "${CARGO_TARGET_DIR:-target}/$backend"
-target=$(cd "${CARGO_TARGET_DIR:-target}/$backend" && pwd -P)
+# One target dir per variant keeps each raw .wasm. Resolved, so that cargo and the remap below see the same path.
+mkdir -p "${CARGO_TARGET_DIR:-target}/$variant"
+target=$(cd "${CARGO_TARGET_DIR:-target}/$variant" && pwd -P)
 export CARGO_TARGET_DIR="$target"
 sysroot=$(rustc --print sysroot)
 commit=$(rustc -vV | sed -n 's/^commit-hash: //p')

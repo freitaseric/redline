@@ -1,0 +1,49 @@
+---
+id: RL-004
+title: 'Camada web: loader e erros de boot'
+status: IN_PROGRESS
+objective: Inicialização confiável com estados INITIALIZING/READY/ERROR sinalizados pelo runtime, falhas legíveis e decisão sobre a instrumentação de benchmark no build de produção.
+context: D-03 (WebGL2 único em produção), D-08 e D-11. Falha histórica da RL-002 (pânico depois de init(), fora do try/catch).
+assignee: systems-architect
+reviewer: code-reviewer
+priority: P1
+dependencies:
+- RL-003
+allowed_scope:
+- web/
+- src/
+- docs/
+- Cargo.toml
+- tasks/
+constraints:
+- sem framework de UI
+- sem progresso nem etapa que não possa ser verificada
+- nenhum caminho de falha artificial no build de produção
+- sem dependência nova
+acceptance_criteria:
+- 'RL004-01: loader apresenta estado inicial (navegador real)'
+- 'RL004-02: loader desaparece após inicialização bem-sucedida (Chrome e Safari)'
+- 'RL004-03: ausência de WebGL2 mostra mensagem compreensível (teste reproduzível)'
+- 'RL004-04: falha no carregamento do WASM não deixa loader infinito (teste controlado)'
+- 'RL004-05: falhas detectáveis na inicialização são comunicadas (teste controlado)'
+- 'RL004-06: logs técnicos permitem diagnosticar falhas (console)'
+- 'RL004-07: instrumentação de benchmark avaliada (análise documentada)'
+- 'RL004-08: decisão sobre a instrumentação implementada ou justificada (código e docs)'
+- 'RL004-09: build de produção usa a configuração definida (verificação do artefato)'
+- 'RL004-10: build de benchmark continua funcional, se mantido (teste com ?bench)'
+- 'RL004-11: documentação reflete o comportamento real (revisão documental)'
+verification:
+- forçar cada falha em cópia do build de produção e observar mensagem e console
+- inicialização normal no Chrome 159 e no Safari 27.3
+- conferir no artefato de produção a ausência da instrumentação
+autonomy: review_required
+deliverables:
+- web/ com loader
+- relatório em docs/benchmarks/
+notes: |
+  Branch task/RL-004-web-loader-resilience, criada de ee42f91 (topo aceito da RL-003, que contém a RL-002;
+  main ainda em 05cbbfb, sem RL-002 nem RL-003).
+  Critérios reescritos para RL004-01..11 conforme instrução do responsável humano em 2026-12-17. Saíram do
+  escopo: barra de progresso no download (não verificável com transferência comprimida), clique inicial para
+  foco/áudio (não pedido; sem áudio hoje) e seleção de build (D-03: só WebGL2 em produção).
+  allowed_scope ampliado com Cargo.toml (feature de compilação) e tasks/.
