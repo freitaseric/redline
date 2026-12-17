@@ -49,4 +49,7 @@ notes: |
   (JSON via {:?}, shasum ausente em Linux, dist/index.html antigo na raiz). Correção não revisada.
   D-03 ACEITA pelo Product Owner em 2026-12-17 (WebGL2 único em produção; WebGPU experimental); registrada em
   DECISIONS, WEB_PLATFORM, TDD e no relatório (063e53b), com as limitações preservadas.
+  2ª revisão independente (f5f30e6 + consistência D-03): aprovar com ressalvas. Corrigidos: tabela de hashes do
+  relatório, nota sobre toJSON, contagem do Safari em WEB_PLATFORM. Ressalvas registradas: mensagem de f5f30e6 não
+  cita os docs nem a medição extra de 5734 ms; DECISIONS resume as limitações e remete ao relatório.
   f5f30e6 conferido no Chrome 159 (DPR 1, só funcional): sem ?bench nada aparece nem é interceptado; ?bench funciona.

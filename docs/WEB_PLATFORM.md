@@ -24,10 +24,10 @@ Restrições a tratar. Itens sem evidência são hipóteses (ver [DECISIONS](DEC
 | Firefox desktop | 2 | não instalado | não testado |
 | Edge / Windows / Linux | 3 | sem ambiente | não testado |
 
-"Testado" significa o boot da cena 3D. FPS, frame time e memória linear medidos só no Chrome, nos dois backends ([RL-003](benchmarks/2026-12-17-webgl2-vs-webgpu.md)); no Safari, WebGL2 medido (n=2) e WebGPU sem execução válida. Entrada e áudio não medidos.
+"Testado" significa o boot da cena 3D. FPS, frame time e memória linear medidos no Chrome, nos dois backends (1 execução fria + 3 quentes cada), e no Safari só no WebGL2 (1 fria + 1 quente; o protocolo previa 3 quentes); Safari WebGPU sem execução válida ([RL-003](benchmarks/2026-12-17-webgl2-vs-webgpu.md)). Entrada e áudio não medidos.
 
 ## Limitações conhecidas
-- **Benchmark (`?bench`):** canvas fixo em 1280×720 CSS e resultado JSON no rodapé. A medição em Rust (`src/bench.rs`) roda em todo build; remover ou tornar feature opcional na RL-004.
+- **Benchmark (`?bench`):** só com `?bench`: canvas fixo em 1280×720 CSS, resultado JSON no rodapé e captura de erros do console. A medição em Rust (`src/bench.rs`) roda em todo build; remover ou tornar feature opcional na RL-004.
 - **WebGPU no Chrome:** `AdapterInfo` sem nome do dispositivo; usar `GPUAdapter.info` (`vendor`, `architecture`).
 - **WebGPU no Safari 27.3:** adaptador disponível, mas o Bevy 0.20.1 encerra por shader de fragmento inválido; o sinal "Pronto" aparece mesmo assim (dispara antes do encerramento). Detectar `navigator.gpu` não basta para escolher o build.
 - **Sombra diverge entre backends** (borda suave no WebGL2, dura no WebGPU); causa não investigada.

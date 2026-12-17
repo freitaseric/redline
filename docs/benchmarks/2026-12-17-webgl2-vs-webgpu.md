@@ -50,9 +50,9 @@ Investigado no código instalado: o backend é escolhido **na compilação** (`b
 | `redline_bg.wasm` | `a3645de8d221fc6268cef20b59ea579b0c092e75215262a25ae95c12d227151b` | `ec925b84d0aad4ef29ce935419c8973e4c338b2c88cd3f7116a7a5f02c15e7da` |
 | `redline.js` | `b0f579e07b7c97e467e37633162f2cfec9619b899a47e54468369d56a9506b31` | `dd531d60dfa459ed016a48b4e28f60649f686709655f1a41abd30e0291304e2d` |
 | `index.html` (das medições) | `11f343079603ef9f729c4a10a6f14263e37f33cec38ed04e28f2b374d6ae0c08` | igual |
-
-Após a revisão independente, `web/index.html` passou a `962249a9dd0469e064881ecf95660026997a1c9424c4936fe8f2a177c9d59fe9` (commit `f5f30e6`, arquivo também reformatado, sem mudança de lógica além desta): coleta, interceptação do console e rodapé só com `?bench`, e a sonda de adaptador tolera `GPUAdapter.info` ausente. O caminho de medição não mudou. Conferido no Chrome 159 com esse arquivo, numa sessão com DPR 1 (janela em outra tela; **não** comparável à série, só funcional): sem `?bench`, após 40 s, rodapé vazio, `redlineResult` indefinido e `console.error`/`console.log` nativos, nos dois backends; com `?bench`, WebGL2 1799 quadros e WebGPU 1798, `errors: []`, canvas 1280×720.
 | bruto (`cargo`) | `407ee5d7…` | `a3107a7c…` |
+
+Após a revisão independente, `web/index.html` passou a `962249a9dd0469e064881ecf95660026997a1c9424c4936fe8f2a177c9d59fe9` (commit `f5f30e6`, arquivo também reformatado, sem outra mudança de lógica): coleta, interceptação do console e rodapé só com `?bench`, e a sonda de adaptador grava só `vendor`/`architecture` (sem `toJSON`) e tolera `GPUAdapter.info` ausente; nas medições só esses dois campos apareceram. O caminho de medição não mudou. Conferido no Chrome 159 com esse arquivo, numa sessão com DPR 1 (janela em outra tela; **não** comparável à série, só funcional): sem `?bench`, após 40 s, rodapé vazio, `redlineResult` indefinido e `console.error`/`console.log` nativos, nos dois backends; com `?bench`, WebGL2 1799 quadros e WebGPU 1798, `errors: []`, canvas 1280×720.
 
 Rebuild com cache reproduziu o mesmo SHA-256 do WebGL2. Nenhum caminho local nos artefatos (verificação do `build.sh` e busca pelo nome do usuário: 0). Instrumentação: +8.116 bytes no `.wasm` final do WebGL2 em relação à RL-002 (`b43d861b…`, 18.428.474), +2.789 em Brotli.
 
