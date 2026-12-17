@@ -1,7 +1,7 @@
 ---
 id: RL-001
 title: Preparar o toolchain web
-status: READY
+status: ACCEPTED
 objective: Ter as ferramentas necessárias para compilar e empacotar WASM.
 context: 'Em 2026-12-17 faltavam: target wasm32-unknown-unknown (há só wasm32-wasip2), wasm-bindgen-cli, wasm-opt. Trunk e Blender também ausentes; nenhum dos dois bloqueia o primeiro boot.'
 assignee: human
@@ -25,4 +25,4 @@ autonomy: human_approval
 deliverables:
 - toolchain instalado
 - versões documentadas
-notes: 'Sugestão: rustup target add wasm32-unknown-unknown; cargo install wasm-bindgen-cli --version 0.2.130 --locked; brew install binaryen. A CLI precisa casar com o Cargo.lock criado em RL-002.'
+notes: 'Instalado em 2026-12-17 com autorização humana: target wasm32-unknown-unknown, wasm-bindgen 0.2.130, wasm-opt 134. Smoke test rustc, wasm-opt e Node OK; etapa wasm-bindgen não exercitada (exige o crate, RL-002). Aceita pelo responsável humano em 2026-12-17. A integração real do wasm-bindgen permanece pendente de validação na RL-002.'

@@ -17,7 +17,7 @@ BACKLOG → READY → IN_PROGRESS → VERIFY → ACCEPTED
 | ACCEPTED | `reviewer` diferente de `assignee` aprovou | `tasks/completed/` |
 
 ## Contrato
-Schema: `.agents/schemas/task.schema.json`. Template: `.agents/templates/task.yaml`. Exemplo preenchido: `tasks/ready/RL-001.yaml`.
+Schema: `.agents/schemas/task.schema.json`. Template: `.agents/templates/task.yaml`. Exemplo preenchido: `tasks/completed/RL-001.yaml`.
 Validar: `ruby .agents/validate_tasks.rb` (campos, estados, pasta, dependências, ciclos, revisor).
 
 ## Papéis
