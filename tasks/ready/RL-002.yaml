@@ -37,5 +37,6 @@ notes: |
   Plano: crate único com features mínimas do Bevy; cena em src/main.rs; chamada JS isolada em src/web.rs; web/index.html e web/build.sh; medir tamanho e boot.
   Entregáveis: Cargo.toml, Cargo.lock, src/, web/, docs/benchmarks/2026-12-17-boot-cena-3d.md.
   Verificado: build wasm --locked; clippy -D warnings (nativo e wasm); fmt; cargo test (0 testes); Chrome 159 sem erro no console em 127.0.0.1; nativo com Metal.
-  Pendente antes de VERIFY: teste no Safari 27.3 (depende do responsável humano).
+  Safari 27.3 (responsável humano): cena renderizada; boot 2600 ms na primeira carga, 400 ms na recarga.
+  Pendente antes de VERIFY: conferir o console do Safari.
   Não verificado: aparência da janela nativa, FPS, frame time, memória.
