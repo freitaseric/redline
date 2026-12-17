@@ -20,7 +20,7 @@ Restrições a tratar. Itens sem evidência são hipóteses (ver [DECISIONS](DEC
 | Navegador | Prioridade | Neste Mac (macOS 27.3) | Testado (RL-002) |
 |-----------|-----------|------------------------|------------------|
 | Chrome desktop | 1 | 159.0.8154.60 | cena renderizada, console sem erros, WebGL2; WebGPU também (RL-003) |
-| Safari desktop | 2 | 27.3 | WebGL2: cena renderizada, sem erros, `AdapterInfo` `Apple GPU` (RL-003). **WebGPU: falha** (`Fragment module is invalid`, Bevy encerra, tela preta) |
+| Safari desktop | 2 | 27.3 | WebGL2: cena renderizada, sem erros, `AdapterInfo` `Apple GPU` (RL-003); loader INITIALIZING → READY em 1010 ms (RL-004). **WebGPU: falha** (`Fragment module is invalid`, Bevy encerra, tela preta) |
 | Firefox desktop | 2 | não instalado | não testado |
 | Edge / Windows / Linux | 3 | sem ambiente | não testado |
 
@@ -31,5 +31,5 @@ Restrições a tratar. Itens sem evidência são hipóteses (ver [DECISIONS](DEC
 - **WebGPU no Chrome:** `AdapterInfo` sem nome do dispositivo; usar `GPUAdapter.info` (`vendor`, `architecture`).
 - **WebGPU no Safari 27.3:** adaptador disponível, mas o Bevy 0.20.1 encerra por shader de fragmento inválido; na RL-003 o sinal "Pronto" aparecia mesmo assim (dispara antes do encerramento); com o loader da RL-004 o esperado é READY seguido de ERROR `render`, não verificado. Detectar `navigator.gpu` não basta para escolher o build.
 - **Sombra diverge entre backends** (borda suave no WebGL2, dura no WebGPU); causa não investigada.
-- **Loader (RL-004):** o pânico depois de `init()` (falha histórica da RL-002) agora chega à página por um hook de pânico encadeado; sem WebGL2 a página avisa antes de baixar o `.wasm`. Navegador sem módulos ou sem top-level await recebe "não é compatível" por um script clássico. Não capturável: pânico dentro do próprio hook, download que trava sem erro (sem aviso: o aviso de demora só começa 20 s após `init()`), travas sem exceção depois de `init()` (só o aviso), erro de renderização que o wgpu não reporta. Testado no Chrome 159; Safari 27.3 pendente. Detalhes e casos testados no [relatório](benchmarks/2026-12-17-loader-resiliencia.md).
+- **Loader (RL-004):** o pânico depois de `init()` (falha histórica da RL-002) agora chega à página por um hook de pânico encadeado; sem WebGL2 a página avisa antes de baixar o `.wasm`. Navegador sem módulos ou sem top-level await recebe "não é compatível" por um script clássico. Não capturável: pânico dentro do próprio hook, download que trava sem erro (sem aviso: o aviso de demora só começa 20 s após `init()`), travas sem exceção depois de `init()` (só o aviso), erro de renderização que o wgpu não reporta. Testado no Chrome 159 (inicialização normal e falhas controladas); Safari 27.3 só na inicialização normal (READY em 1010 ms, responsável humano). Detalhes e casos testados no [relatório](benchmarks/2026-12-17-loader-resiliencia.md).
 - **WebGL2 desativado no Chrome** (`--disable-webgl2`): a API continua presente e só o contexto é negado; a página mostra a mensagem de "não foi possível ativar o WebGL2", não a de navegador sem suporte.

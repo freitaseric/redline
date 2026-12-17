@@ -7,7 +7,7 @@ Implementação e validação do loader web (estados, sinais do runtime, falhas)
 |------|-------|
 | Código | commits `d82d5b8` e correções pós-revisão (branch `task/RL-004-web-loader-resilience`, base `ee42f91`) |
 | Hardware / SO | Apple M5, 16 GB / macOS 27.3 |
-| Navegadores | Chrome 159.0.8154.108 (Claude in Chrome; headless para as flags); Safari 27.3: **pendente, responsável humano** |
+| Navegadores | Chrome 159.0.8154.108 (Claude in Chrome; headless para as flags); Safari 27.3 (responsável humano, verificação adicional após a entrega) |
 | Servidor | `python3 -m http.server` em localhost:8080 servindo `dist/`, sem compressão |
 | Build | `DIST_DIR=dist/rl004 CARGO_TARGET_DIR=target/rl004 ./web/build.sh webgl2 [bench]` (saída separada para não sobrescrever os artefatos da RL-003) |
 | Versões | Bevy 0.20.1, wasm-bindgen 0.2.130, rustc 1.99.0, wasm-opt 134, Node 26.11.1 (Brotli) |
@@ -77,7 +77,7 @@ Cópias do build de produção com uma falha cada, geradas por `web/test/faults.
 
 Capturas: [carregando](2026-12-17-loader-chrome-initializing.jpg), [erro](2026-12-17-loader-chrome-error.jpg).
 
-**Safari 27.3:** não executado nesta sessão (o Safari não pode ser automatizado aqui). Pendente para o responsável humano: abrir `http://localhost:8080/rl004/webgl2/` e conferir que o spinner some e a cena aparece; opcionalmente `faults/runtime-init/` e `faults/no-webgl2/`.
+**Safari 27.3:** não executado pelo agente (o Safari não pode ser automatizado aqui). **Verificação adicional informada pelo responsável humano (2026-12-17):** backend WebGL2/`Gl`, adaptador `Apple GPU`, transição INITIALIZING → READY em 1010 ms; avisos de capacidades gráficas opcionais (recursos que o Bevy desativa no WebGL2, como na RL-003) tratados pelo próprio Bevy, sem levar a ERROR. Casos de falha no Safari não foram registrados.
 
 ## Instrumentação de benchmark
 ### O que ficava no build de produção (RL-003, `ee42f91`)
@@ -112,7 +112,7 @@ Justificativa: o custo de manter a feature é pequeno (um `cfg` no módulo, no s
 | bruto (`cargo`) | `ec715cfb…` | `0e78d7d6…` |
 
 ## Limitações conhecidas
-- Safari 27.3 não verificado nesta entrega (RL004-02 parcial).
+- Safari 27.3: só a inicialização normal verificada (responsável humano); casos de falha não executados no Safari.
 - READY significa "dois quadros completos sem pânico"; um erro de pipeline que apareça depois ainda é comunicado (READY → ERROR), mas a tela de carregamento já terá sumido.
 - A classificação `no-webgl2` só ocorre quando a API não existe; navegadores com WebGL2 desativado caem em `webgl2-context` (mensagem cobre os dois casos).
 - `web/test/faults.sh` usa `sed -i ''` (macOS).
