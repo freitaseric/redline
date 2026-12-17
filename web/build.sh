@@ -6,8 +6,16 @@ cd "$(dirname "$0")/.."
 # Keep this machine's absolute paths out of the artifacts. When several prefixes match,
 # rustc applies the last one, so HOME (the catch-all) comes first.
 root=$(pwd -P)
-target=${CARGO_TARGET_DIR:-target}
-cargo_home=${CARGO_HOME:-$HOME/.cargo}
+home=${HOME%/}
+cargo_home=${CARGO_HOME:-$home/.cargo}
+cargo_home=${cargo_home%/}
+target=target
+# Resolved, so that cargo and the remap below see the same path.
+if [ -n "${CARGO_TARGET_DIR:-}" ]; then
+    mkdir -p "$CARGO_TARGET_DIR"
+    target=$(cd "$CARGO_TARGET_DIR" && pwd -P)
+    export CARGO_TARGET_DIR="$target"
+fi
 sysroot=$(rustc --print sysroot)
 commit=$(rustc -vV | sed -n 's/^commit-hash: //p')
 # \037 separates flags, so paths with spaces work. Existing RUSTFLAGS are kept.
@@ -20,11 +28,14 @@ if [ -z "$flags" ]; then
     for flag in ${RUSTFLAGS:-}; do flags="${flags:+$flags$sep}$flag"; done
     set +f
 fi
-for map in "$HOME=/home" "$cargo_home=/cargo" "$sysroot/lib/rustlib/src/rust=/rustc/$commit" "$root=/redline"; do
+set -- "$home=/home" "$cargo_home=/cargo" "$sysroot/lib/rustlib/src/rust=/rustc/$commit" "$root=/redline"
+# A target dir outside the project would leak through generated sources.
+case $target/ in "$root"/* | target/) ;; *) set -- "$@" "$target=/target" ;; esac
+for map; do
+    # An empty prefix (HOME=/) would match every path.
+    [ -n "${map%=*}" ] || continue
     flags="${flags:+$flags$sep}--remap-path-prefix=$map"
 done
-# An absolute target dir outside the project would leak through generated sources.
-case $target in /*) flags="$flags$sep--remap-path-prefix=$target=/target" ;; esac
 export CARGO_ENCODED_RUSTFLAGS="$flags"
 
 cargo build --locked --release --target wasm32-unknown-unknown
@@ -41,8 +52,15 @@ wc -c dist/redline_bg.wasm
 cp web/index.html dist/
 
 # Check the artifacts themselves: the flags above do not cover strings taken from env!().
-if grep -aqF -e "$HOME/" -e "$cargo_home/" -e "$sysroot/" -e "$root/" dist/*; then
-    echo "error: local paths found in dist/" >&2
-    rm -rf dist
-    exit 1
-fi
+for map; do
+    from=${map%=*}
+    # A prefix equal to its replacement (CARGO_HOME=/cargo) is not a leak.
+    if [ -z "$from" ] || [ "$from" = "${map##*=}" ]; then continue; fi
+    status=0
+    grep -raqF -e "$from/" dist || status=$?
+    if [ "$status" -ne 1 ]; then
+        echo "error: local path $from found in dist/, or the check failed" >&2
+        rm -rf dist
+        exit 1
+    fi
+done
