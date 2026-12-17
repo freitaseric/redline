@@ -1,7 +1,7 @@
 ---
 id: RL-003
 title: Comparar WebGL2 e WebGPU
-status: VERIFY
+status: ACCEPTED
 objective: Decidir a estratégia de backend gráfico.
 context: 'D-03: em Bevy 0.20.1 o backend é escolhido no build (E2).'
 assignee: graphics-engineer
@@ -53,3 +53,4 @@ notes: |
   relatório, nota sobre toJSON, contagem do Safari em WEB_PLATFORM. Ressalvas registradas: mensagem de f5f30e6 não
   cita os docs nem a medição extra de 5734 ms; DECISIONS resume as limitações e remete ao relatório.
   f5f30e6 conferido no Chrome 159 (DPR 1, só funcional): sem ?bench nada aparece nem é interceptado; ?bench funciona.
+  Aceita pelo responsável humano em 2026-12-17, após duas revisões independentes do code-reviewer.
