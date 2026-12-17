@@ -7,7 +7,7 @@ Restrições a tratar. Itens sem evidência são hipóteses (ver [DECISIONS](DEC
 | Memória | memória linear WASM não é devolvida ao sistema; evitar picos no carregamento |
 | Download | mostrar progresso; medir `.wasm` comprimido; servir com `application/wasm` e Brotli/gzip |
 | 1ª interação | tela de entrada com clique: libera áudio e foco |
-| Gráficos | backend escolhido na compilação (um build por backend); um build WebGPU não roda sem `navigator.gpu`. Servir dois builds exige detectar `navigator.gpu` e obter adapter antes de escolher (D-03, RL-004) |
+| Gráficos | **WebGL2 é o backend único de produção (D-03 ACEITA).** O backend é escolhido na compilação; WebGPU é experimental, fora da produção. Adotá-lo exige funcionar no Chrome e no Safari (hoje falha no Safari 27.3) e ganho em benchmark representativo; `navigator.gpu` presente não garante que funcione |
 | Threads | thread única; threads exigiriam SharedArrayBuffer e headers COOP/COEP (D-04) |
 | Aba oculta | `requestAnimationFrame` é suspenso ou reduzido: pausar, limitar delta ao voltar |
 | Teclado | capturar apenas com o canvas em foco; soltar teclas em `blur`; não sequestrar atalhos do navegador |

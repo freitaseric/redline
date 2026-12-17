@@ -131,3 +131,6 @@ WebGL2 roda nos dois navegadores, sem erros. WebGPU roda no Chrome 159, mas **n�
 
 ## Recomendação (proposta, decisão do Product Owner)
 Manter **WebGL2 como build único de produção** por enquanto e manter o build WebGPU compilável como experimento (custo: uma feature e um parâmetro no `build.sh`). Pelo critério da D-03 ("dois builds só se WebGPU trouxer ganho medido ou necessário"), não há ganho medido de desempenho; o ganho de tamanho (−17%) não compensa dobrar build e testes, a divergência visual nem a falha no Safari (2º navegador da matriz). Se um dia houver dois builds, o loader não pode escolher só por `navigator.gpu`: o Safari passa nesse teste e falha. Reavaliar com uma cena representativa, a cada upgrade do Bevy (com teste no Safari), ou se um recurso necessário exigir WebGPU (D-21). Vale relatar o erro do Safari ao Bevy/wgpu, depois de isolar o shader (fora do escopo desta tarefa).
+
+## Decisão
+D-03 **ACEITA** pelo Product Owner em 2026-12-17: WebGL2 é o backend gráfico único de produção; WebGPU fica experimental, fora do build de produção; adotá-lo exige compatibilidade comprovada no Chrome e no Safari e justificativa em benchmarks representativos. As limitações acima continuam valendo e não foram resolvidas pela decisão. Ver [DECISIONS](../DECISIONS.md).

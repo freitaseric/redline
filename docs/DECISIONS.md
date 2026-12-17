@@ -24,7 +24,6 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 |----|---------------------|----------------------|-------|---------------------|--------|
 | D-01 | Bevy é adequado para web | cena 3D em Chrome e Safari; tamanho e boot | bundle grande, lacunas web | dentro do orçamento ou plano de redução | RL-002 |
 | D-02 | Rapier é a física | build WASM funcional (E1) | versões Bevy/Rapier divergirem em upgrades | compila e simula estável; senão avaliar avian3d (E5; controlador de veículo não verificado) | RL-005 |
-| D-03 | WebGPU preferido, WebGL2 fallback: dois builds, ou só WebGL2? | tamanho, FPS e visual de cada build (E2, E3) | dobro de build/teste; divergência visual | dois builds só se WebGPU trouxer ganho medido ou necessário | RL-003 |
 | D-04 | Thread única basta | frame time e áudio medidos | física + render estourarem o frame | threads só com ganho medido; exigem COOP/COEP | RL-012 |
 | D-05 | Controlador raycast do Rapier atende | rodas e suspensão dirigíveis (E4) | dirigibilidade fraca | se não der para ajustar aderência/suspensão, controlador próprio | RL-006 |
 | D-06 | Passo fixo (60 Hz ou mais) com renderização independente | teste com CPU limitada e aba oculta | instabilidade, "spiral of death" | sem explosões nem saltos após retorno | RL-005 |
@@ -49,8 +48,12 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 |----|----------|-----------|
 | D-01 | VALIDANDO | cena 3D no Chrome 159 (WebGL2) e no Safari 27.3 (informado pelo responsável humano; backend não registrado). Medições do build anterior ao remapeamento de caminhos: `.wasm` 3,2 MB (Brotli 11); boot 7,6 s na primeira carga em servidor local (meta a 50 Mbps não medida). [Registro](benchmarks/2026-12-17-boot-cena-3d.md) |
 | D-07 | VALIDANDO | `web/build.sh [webgl2\|webgpu]` (`cargo` + `wasm-bindgen` + `wasm-opt`), sem Trunk; dois backends em `dist/<backend>/` (RL-003). SW ainda não testado |
-| D-03 | VALIDANDO | E6–E9; E10; sem ganho de desempenho medido nesta cena; WebGPU falha no Safari. **Proposta** (decisão do Product Owner): WebGL2 como build único de produção, WebGPU compilável como experimento; reavaliar com cena representativa, a cada upgrade do Bevy ou se um recurso exigir WebGPU. [Relatório](benchmarks/2026-12-17-webgl2-vs-webgpu.md) |
 | D-17 | VALIDANDO | mesmo código compila e roda nativo (Metal) e WASM; dois `cfg(target_arch = "wasm32")` em `src/main.rs` (módulo `web` e sistema `report_ready`), código web em `src/web.rs` |
+
+## Aceitas
+| ID | Decisão | Evidência | Aprovação |
+|----|---------|-----------|-----------|
+| D-03 | **ACEITA.** WebGL2 é o backend gráfico único de produção. WebGPU fica como tecnologia experimental, fora do build de produção (compilável com `./web/build.sh webgpu`). Adotar WebGPU no futuro exige compatibilidade comprovada no Chrome e no Safari e justificativa técnica baseada em benchmarks representativos. | E6–E10 (RL-003): sem ganho de desempenho medido (os dois no teto do vsync); WebGPU −16,8% de `.wasm` em Brotli, +17 MB de memória linear, sombra divergente, e falha no Safari 27.3 (`Fragment module is invalid`) mesmo com adaptador presente. Limitações preservadas no relatório: cena trivial, um único hardware (Apple M5), cache frio em servidor local, cache de shaders não controlado, FPS limitado pelo vsync, só memória linear medida, n=1 com cache frio por combinação, **Safari WebGL2 com só 1 execução com cache quente** (o protocolo previa 3) e Safari WebGPU sem execução válida. [Relatório](benchmarks/2026-12-17-webgl2-vs-webgpu.md) | Product Owner, 2026-12-17 |
 
 ## Riscos Web-first/PWA
 | Risco | Mitigação |
