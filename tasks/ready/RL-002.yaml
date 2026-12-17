@@ -1,7 +1,7 @@
 ---
 id: RL-002
 title: Boot de Bevy em WASM com cena 3D
-status: BACKLOG
+status: IN_PROGRESS
 objective: Iniciar um runtime WASM no navegador e renderizar uma cena 3D simples.
 context: Valida D-01, D-07 e D-17. Itens 1 e 2 do marco M1.
 assignee: systems-architect
