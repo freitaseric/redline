@@ -40,3 +40,5 @@ notes: |
   Safari 27.3 (responsável humano): cena renderizada; boot 2600 ms na primeira carga, 400 ms na recarga.
   Console do Safari conferido pelo responsável humano: sem erros.
   Não verificado: aparência da janela nativa, backend gráfico no Safari, FPS, frame time, memória.
+  Após revisão independente, por decisão do responsável humano: caminhos locais removidos do .wasm (--remap-path-prefix em web/build.sh) e docs corrigidas; README.md editado fora do allowed_scope com essa autorização.
+  Build corrigido testado no Chrome; Safari não testado. I1 (sem WebGL2) fica para a RL-004. Aguarda nova revisão independente.

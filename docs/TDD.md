@@ -24,7 +24,7 @@ Teste feito: `rustc` → `.wasm` → `wasm-opt` → execução no Node. A etapa 
 
 ## Build web (RL-002)
 
-`./web/build.sh` gera `dist/` (cargo → `wasm-bindgen --target web` → `wasm-opt -Os`). Servir com `python3 -m http.server 8080 --bind 127.0.0.1 -d dist`. Nativo: `cargo run --locked --release`.
+`./web/build.sh` gera `dist/` (cargo → `wasm-bindgen --target web` → `wasm-opt -Os`). Servir com `python3 -m http.server 8080 --bind 127.0.0.1 -d dist`. Nativo: `cargo run --locked --release`. O script remapeia os caminhos locais e falha se algum sobrar nos artefatos.
 
 Features do Bevy (sem as padrão): `std`, `async_executor`, `bevy_asset`, `bevy_core_pipeline`, `bevy_log`, `bevy_pbr`, `bevy_render`, `bevy_window`, `bevy_winit`, `web`, `webgl2`. Medições: [benchmarks](benchmarks/2026-12-17-boot-cena-3d.md).
 

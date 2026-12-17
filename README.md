@@ -2,7 +2,9 @@
 
 Jogo de corrida 3D arcade/simcade, **Web-first**, distribuído como PWA.
 
-**Estado:** fundação documental. Não há código de jogo, build nem aplicação web. A stack (Bevy, Rapier, WASM) é hipótese a validar.
+**Estado:** protótipo inicial. Há uma cena 3D em Bevy que roda nativa e no navegador (WebGL2), ainda sem gameplay, física nem PWA. A stack segue hipótese até a validação em [DECISIONS](docs/DECISIONS.md).
+
+Build web: `./web/build.sh` (requer `wasm-bindgen` e `wasm-opt`; ver [TDD](docs/TDD.md)). Servir: `python3 -m http.server 8080 --bind 127.0.0.1 -d dist`.
 
 | Para | Leia |
 |------|------|

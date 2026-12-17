@@ -40,9 +40,9 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 ## Em validação (RL-002, aguarda revisão)
 | ID | Situação | Evidência |
 |----|----------|-----------|
-| D-01 | VALIDANDO | cena 3D no Chrome 159 com WebGL2; `.wasm` 3,2 MB (Brotli 11); boot 7,6 s na primeira carga em servidor local (meta a 50 Mbps não medida). [Registro](benchmarks/2026-12-17-boot-cena-3d.md) |
+| D-01 | VALIDANDO | cena 3D no Chrome 159 (WebGL2) e no Safari 27.3 (backend não registrado; build anterior ao remapeamento de caminhos); `.wasm` 3,2 MB (Brotli 11); boot 7,6 s na primeira carga em servidor local (meta a 50 Mbps não medida). [Registro](benchmarks/2026-12-17-boot-cena-3d.md) |
 | D-07 | VALIDANDO | `web/build.sh` (`cargo` + `wasm-bindgen` + `wasm-opt`), sem Trunk. Dois backends e SW ainda não testados |
-| D-17 | VALIDANDO | mesmo código compila e roda nativo (Metal) e WASM; único `cfg` em `src/main.rs` + `src/web.rs` |
+| D-17 | VALIDANDO | mesmo código compila e roda nativo (Metal) e WASM; dois `cfg(target_arch = "wasm32")` em `src/main.rs` (módulo `web` e sistema `report_ready`), código web em `src/web.rs` |
 
 ## Riscos Web-first/PWA
 | Risco | Mitigação |
