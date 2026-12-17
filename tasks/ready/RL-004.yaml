@@ -47,3 +47,19 @@ notes: |
   escopo: barra de progresso no download (não verificável com transferência comprimida), clique inicial para
   foco/áudio (não pedido; sem áudio hoje) e seleção de build (D-03: só WebGL2 em produção).
   allowed_scope ampliado com Cargo.toml (feature de compilação) e tasks/.
+  Código em d82d5b8: src/web.rs (redlineReady/redlineFail, hook de pânico encadeado, RenderErrorHandler),
+  src/main.rs, Cargo.toml (feature bench), web/index.html (estados, sonda WebGL2, mensagens, aviso de demora),
+  web/build.sh (argumento bench, DIST_DIR), web/test/faults.sh (cópias com falha, só desenvolvimento).
+  Instrumentação: alternativa B (D-22, proposta): produção sem src/bench.rs; ./web/build.sh webgl2 bench.
+  Verificado: cargo fmt --check; clippy -D warnings em nativo (padrão, bench) e wasm32 (webgl2, webgl2+bench,
+  webgpu, webgpu+bench); cargo test --locked (0 testes) e --features bench (2); cargo check; builds de produção e
+  benchmark em dist/rl004/ (artefatos da RL-003 preservados); grep sem redlineBench no artefato de produção;
+  Chrome 159.0.8154.108: inicialização normal, 9 falhas controladas, perda de contexto após READY, ?bench nos
+  dois builds; Chrome headless com --disable-webgl2 e --disable-3d-apis; build da RL-003 com a mesma falha
+  fica em "Carregando…".
+  Não verificado: Safari 27.3 (RL004-02 parcial, pendente do responsável humano); redlineFail("render"),
+  trap sem pânico e pânico após READY (sem forma reproduzível sem código de falha); frame time e memória
+  produção vs benchmark (abaixo do ruído no teto do vsync).
+  Entregáveis: Cargo.toml, src/main.rs, src/web.rs, src/bench.rs, web/index.html, web/build.sh,
+  web/test/faults.sh, docs/benchmarks/2026-12-17-loader-resiliencia.md (+2 capturas), DECISIONS (D-07, D-08,
+  D-11, D-17, D-22), WEB_PLATFORM, TDD.

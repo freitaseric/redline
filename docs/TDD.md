@@ -42,8 +42,8 @@ Ações abstratas (`throttle`, `brake`, `steer`) alimentadas por teclado ou game
 
 FPS, frame time (p50/p95/p99), tempo de física, memória WASM, tempos de boot. Overlay no jogo e exportação para registrar benchmarks.
 
-Existe hoje (RL-003): `src/bench.rs` mede `Time<Real>` (5 s de aquecimento, 30 s de janela) e envia um JSON único à página; `?bench` em `web/index.html` acrescenta tempos de carga, memória linear, erros e adaptador. Provisório: remover ou tornar feature opcional na RL-004.
+Existe hoje (RL-003): `src/bench.rs` mede `Time<Real>` (5 s de aquecimento, 30 s de janela) e envia um JSON único à página; `?bench` em `web/index.html` acrescenta tempos de carga, memória linear, erros e adaptador. Desde a RL-004 a medição só é compilada com a feature `bench` (`./web/build.sh webgl2 bench`; testes com `cargo test --locked --features bench`); o build de produção não a contém (D-22).
 
 ## Testes
 
-Lógica pura em `cargo test` (nativo); boot e comportamento no navegador verificados por tarefa. Automação de navegador: decidir depois do primeiro boot.
+Lógica pura em `cargo test` (nativo); boot e comportamento no navegador verificados por tarefa. Automação de navegador: decidir depois do primeiro boot. Falhas do loader: `web/test/faults.sh` gera cópias do build com uma falha cada, para conferência manual no navegador (RL-004).
