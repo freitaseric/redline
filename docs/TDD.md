@@ -24,9 +24,9 @@ Teste feito: `rustc` → `.wasm` → `wasm-opt` → execução no Node. A etapa 
 
 ## Build web (RL-002)
 
-`./web/build.sh` gera `dist/` (cargo → `wasm-bindgen --target web` → `wasm-opt -Os`). Servir com `python3 -m http.server 8080 --bind 127.0.0.1 -d dist`. Nativo: `cargo run --locked --release`. O script remapeia os caminhos locais e falha se algum sobrar nos artefatos.
+`./web/build.sh [webgl2|webgpu]` gera `dist/<backend>/` (cargo → `wasm-bindgen --target web` → `wasm-opt -Os`), com `target/<backend>/` próprio, e imprime o SHA-256 dos artefatos. Padrão: `webgl2`. Servir com `python3 -m http.server 8080 --bind 127.0.0.1 -d dist` e abrir `/webgl2/` ou `/webgpu/`. Nativo: `cargo run --locked --release`. O script remapeia os caminhos locais e falha se algum sobrar nos artefatos.
 
-Features do Bevy (sem as padrão): `std`, `async_executor`, `bevy_asset`, `bevy_core_pipeline`, `bevy_log`, `bevy_pbr`, `bevy_render`, `bevy_window`, `bevy_winit`, `web`, `webgl2`. Medições: [benchmarks](benchmarks/2026-12-17-boot-cena-3d.md).
+Features do Bevy (sem as padrão): `std`, `async_executor`, `bevy_asset`, `bevy_core_pipeline`, `bevy_log`, `bevy_pbr`, `bevy_render`, `bevy_window`, `bevy_winit`, `web`. O backend vem das features do crate (RL-003): `webgl2` (padrão, liga `bevy/webgl2`) ou `webgpu` (`--no-default-features --features webgpu`); um build liga só uma. Medições: [boot](benchmarks/2026-12-17-boot-cena-3d.md), [WebGL2 vs WebGPU](benchmarks/2026-12-17-webgl2-vs-webgpu.md).
 
 ## Simulação
 
@@ -41,6 +41,8 @@ Ações abstratas (`throttle`, `brake`, `steer`) alimentadas por teclado ou game
 ## Telemetria
 
 FPS, frame time (p50/p95/p99), tempo de física, memória WASM, tempos de boot. Overlay no jogo e exportação para registrar benchmarks.
+
+Existe hoje (RL-003): `src/bench.rs` mede `Time<Real>` (5 s de aquecimento, 30 s de janela) e envia um JSON único à página; `?bench` em `web/index.html` acrescenta tempos de carga, memória linear, erros e adaptador. Provisório: remover ou tornar feature opcional na RL-004.
 
 ## Testes
 

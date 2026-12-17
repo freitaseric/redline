@@ -12,6 +12,12 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 - E4: `bevy_rapier3d 0.37.0` tem `RayCastVehicleController`; `rapier3d 0.36.1` tem `DynamicRayCastVehicleController` (docs.rs).
 - E5: `avian3d 0.8.0` declara `bevy ^0.20` (crates.io).
 
+## Evidência medida na RL-003 (2026-12-17, Chrome 159, Apple M5; Safari pendente)
+- E6: E2 confirmado no código instalado (`bevy_render-0.20.1/src/settings.rs:72-82`): backend escolhido na compilação; features de crate `webgl2` (padrão) e `webgpu`.
+- E7: os dois builds rodam a cena no Chrome sem erros; frame time igual, no teto do vsync (p50 16,6–16,7 ms, p95 17,7–18,0 ms).
+- E8: WebGPU: `.wasm` Brotli 2.680.362 vs 3.220.676 bytes (−16,8%); memória linear 43,5 vs 26,6 MB; sombra com borda dura vs suave; sem nome de adaptador.
+- E9: no WebGL2 o Bevy desativa OIT, BackgroundMotionVectors, SSAO e Atmosphere; no WebGPU todos carregam. [Relatório](benchmarks/2026-12-17-webgl2-vs-webgpu.md)
+
 ## Abertas
 | ID | Hipótese / pergunta | Evidência necessária | Risco | Critério de decisão | Tarefa |
 |----|---------------------|----------------------|-------|---------------------|--------|
@@ -35,13 +41,14 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 | D-18 | Determinismo (`enhanced-determinism`) é necessário | requisitos de replay/ghost | custo de desempenho | só ativar com requisito | M2 |
 | D-19 | Hardware de referência | escolha do dono do produto | orçamento sem sentido | GPU integrada intermediária como piso proposto | RL-010 |
 | D-20 | Git LFS para assets binários | tamanho dos primeiros assets | repositório inchado | decidir antes do primeiro binário grande | M2 |
-| D-21 | Níveis de qualidade gráfica escalável e limites de shaders por backend (WebGL2 não tem compute) | mesma cena nos dois backends, com e sem sombras/pós-processamento | visual divergente; efeitos só-WebGPU | cada nível dentro do frame budget e com fallback WebGL2 | RL-003 |
+| D-21 | Níveis de qualidade gráfica escalável e limites de shaders por backend (WebGL2 não tem compute) | mesma cena nos dois backends, com e sem sombras/pós-processamento | visual divergente; efeitos só-WebGPU | cada nível dentro do frame budget e com fallback WebGL2 | RL-003 (parcial: E9; níveis de qualidade não testados, exigem cena representativa; proposta: tarefa própria) |
 
 ## Em validação (RL-002 aceita; evidência ainda parcial)
 | ID | Situação | Evidência |
 |----|----------|-----------|
 | D-01 | VALIDANDO | cena 3D no Chrome 159 (WebGL2) e no Safari 27.3 (informado pelo responsável humano; backend não registrado). Medições do build anterior ao remapeamento de caminhos: `.wasm` 3,2 MB (Brotli 11); boot 7,6 s na primeira carga em servidor local (meta a 50 Mbps não medida). [Registro](benchmarks/2026-12-17-boot-cena-3d.md) |
-| D-07 | VALIDANDO | `web/build.sh` (`cargo` + `wasm-bindgen` + `wasm-opt`), sem Trunk. Dois backends e SW ainda não testados |
+| D-07 | VALIDANDO | `web/build.sh [webgl2\|webgpu]` (`cargo` + `wasm-bindgen` + `wasm-opt`), sem Trunk; dois backends em `dist/<backend>/` (RL-003). SW ainda não testado |
+| D-03 | VALIDANDO | E6–E9; sem ganho de desempenho medido nesta cena. **Proposta** (decisão do Product Owner): WebGL2 como build único de produção, WebGPU compilável como experimento; reavaliar com cena representativa ou recurso que exija WebGPU. Safari pendente. [Relatório](benchmarks/2026-12-17-webgl2-vs-webgpu.md) |
 | D-17 | VALIDANDO | mesmo código compila e roda nativo (Metal) e WASM; dois `cfg(target_arch = "wasm32")` em `src/main.rs` (módulo `web` e sistema `report_ready`), código web em `src/web.rs` |
 
 ## Riscos Web-first/PWA
