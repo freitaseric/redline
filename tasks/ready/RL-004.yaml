@@ -1,7 +1,7 @@
 ---
 id: RL-004
 title: 'Camada web: loader e erros de boot'
-status: IN_PROGRESS
+status: VERIFY
 objective: Inicialização confiável com estados INITIALIZING/READY/ERROR sinalizados pelo runtime, falhas legíveis e decisão sobre a instrumentação de benchmark no build de produção.
 context: D-03 (WebGL2 único em produção), D-08 e D-11. Falha histórica da RL-002 (pânico depois de init(), fora do try/catch).
 assignee: systems-architect
@@ -54,8 +54,8 @@ notes: |
   Verificado: cargo fmt --check; clippy -D warnings em nativo (padrão, bench) e wasm32 (webgl2, webgl2+bench,
   webgpu, webgpu+bench); cargo test --locked (0 testes) e --features bench (2); cargo check; builds de produção e
   benchmark em dist/rl004/ (artefatos da RL-003 preservados); grep sem redlineBench no artefato de produção;
-  Chrome 159.0.8154.108: inicialização normal, 9 falhas controladas, perda de contexto após READY, ?bench nos
-  dois builds; Chrome headless com --disable-webgl2 e --disable-3d-apis; build da RL-003 com a mesma falha
+  Chrome 159.0.8154.108: inicialização normal, 8 cópias com falha (web/test/faults.sh), perda de contexto após
+  READY, ?bench nos dois builds; Chrome headless com --disable-webgl2 e --disable-3d-apis; build da RL-003 com a mesma falha
   fica em "Carregando…".
   Não verificado: Safari 27.3 (RL004-02 parcial, pendente do responsável humano); redlineFail("render"),
   trap sem pânico e pânico após READY (sem forma reproduzível sem código de falha); frame time e memória
@@ -63,3 +63,11 @@ notes: |
   Entregáveis: Cargo.toml, src/main.rs, src/web.rs, src/bench.rs, web/index.html, web/build.sh,
   web/test/faults.sh, docs/benchmarks/2026-12-17-loader-resiliencia.md (+2 capturas), DECISIONS (D-07, D-08,
   D-11, D-17, D-22), WEB_PLATFORM, TDD.
+  Revisão independente (code-reviewer, sobre d82d5b8 + ade13f9): ACCEPT com ressalvas, sem bloqueador.
+  Corrigidos: módulo que não roda em navegador antigo deixava o spinner eterno (script clássico de
+  compatibilidade + cópia old-browser); statusMessage inexistente em webglcontextlost; role="alert" e foco em
+  Recarregar no ERROR; perda de contexto final documentada; WEB_PLATFORM (Safari WebGPU, download travado),
+  TDD (build.sh bench/DIST_DIR), relatório (pânico antes do hook, download travado); status VERIFY.
+  Não corrigido: build.sh ignora argumentos extras (trivial). Correções reexecutadas no Chrome 159.
+  Reverificação das correções (code-reviewer): ACCEPT. Ressalvas opcionais não aplicadas: role="alert" é posto
+  depois do texto (aria-live já anuncia) e o aviso "não compatível" não usa role="alert".

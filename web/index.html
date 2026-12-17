@@ -93,7 +93,19 @@
       <button id="reload" type="button" hidden>Recarregar</button>
     </div>
     <pre id="result"></pre>
+    <script>
+      // ES5 on purpose: browsers too old for the module below (no modules, no top-level await)
+      // would fail it with a SyntaxError and keep the spinner forever. "load" fires after it ran.
+      window.addEventListener("load", function () {
+        if (window.redlineLoader) return;
+        console.error("redline loader: module script did not run (unsupported browser)");
+        document.getElementById("loader").className = "error";
+        document.getElementById("loader-text").textContent =
+          "Este navegador não é compatível com o REDLINE. Atualize o navegador ou use outro.";
+      });
+    </script>
     <script type="module">
+      window.redlineLoader = true;
       // RL-004 loader: INITIALIZING -> READY | ERROR, and READY -> ERROR. The first ERROR is final.
       // READY comes only from the runtime (redlineReady, see src/web.rs). No LOADING state: the scene
       // is built in code, there is no separate asset stage to report.
@@ -135,6 +147,8 @@
         loader.classList.add("error");
         loader.hidden = false;
         reload.hidden = false;
+        loaderText.setAttribute("role", "alert");
+        reload.focus();
       };
       // Called by the runtime's panic hook and render error handler (src/web.rs).
       window.redlineFail = (kind) => fail(kind);
@@ -172,9 +186,10 @@
         keep("rejection", [e.reason]);
         if (isTrap(e.reason)) fail("trap", e.reason);
       });
-      canvas.addEventListener("webglcontextlost", (e) => {
+      // Final, no webglcontextrestored: wgpu does not rebuild its GL state after a loss.
+      canvas.addEventListener("webglcontextlost", () => {
         page.contextLost = true;
-        fail("context-lost", e.statusMessage);
+        fail("context-lost");
       });
       let wasm;
       // Called once by the runtime after two rendered frames. performance.now() counts from navigation start.

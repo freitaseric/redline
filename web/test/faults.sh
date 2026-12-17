@@ -39,4 +39,8 @@ rm "$out/js-404/redline.js"
 fault stall 'Object.defineProperty(window, "redlineReady", { set() {}, get() { return () => {}; } });'
 sed -i '' -e 's/const STALL_MS = 20000;/const STALL_MS = 3000;/' "$out/stall/index.html"
 grep -q 'STALL_MS = 3000;' "$out/stall/index.html"
+# The module script fails to parse, as in browsers without modules or top-level await.
+fault old-browser
+sed -i '' -e 's/<script type="module">/<script type="module">@;/' "$out/old-browser/index.html"
+grep -q 'type="module">@;' "$out/old-browser/index.html"
 ls "$out"

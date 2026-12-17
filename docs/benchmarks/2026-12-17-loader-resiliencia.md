@@ -5,7 +5,7 @@ Implementação e validação do loader web (estados, sinais do runtime, falhas)
 ## Ambiente
 | Item | Valor |
 |------|-------|
-| Código | commit `d82d5b8` (branch `task/RL-004-web-loader-resilience`, base `ee42f91`) |
+| Código | commits `d82d5b8` e correções pós-revisão (branch `task/RL-004-web-loader-resilience`, base `ee42f91`) |
 | Hardware / SO | Apple M5, 16 GB / macOS 27.3 |
 | Navegadores | Chrome 159.0.8154.108 (Claude in Chrome; headless para as flags); Safari 27.3: **pendente, responsável humano** |
 | Servidor | `python3 -m http.server` em localhost:8080 servindo `dist/`, sem compressão |
@@ -47,11 +47,11 @@ Só uma categoria vai para a página; a mensagem do pânico (com caminhos de fon
 | evento `error` / `unhandledrejection` com `WebAssembly.RuntimeError` | `trap` (trap sem passar pelo hook: falta de memória, estouro de pilha) |
 | `webglcontextlost` no `#game` | `context-lost` |
 
-Outros erros globais só são registrados (podem vir de extensões).
+Outros erros globais só são registrados (podem vir de extensões). `webglcontextlost` é final (sem tratar `webglcontextrestored`): o wgpu não reconstrói o estado GL. Navegador sem módulos ES ou sem top-level await: o módulo do loader falha com SyntaxError; um script clássico (ES5) confere no evento `load` se o módulo rodou e, se não, mostra "Este navegador não é compatível com o REDLINE". No ERROR o texto vira `role="alert"` e o foco vai para "Recarregar".
 
 ### O que pode e o que não pode ser capturado
 - **Pode:** todo pânico Rust que chega ao hook (inclusive dentro de `init()`); erros do wgpu que o Bevy entrega ao `RenderErrorHandler`; traps WASM que escapam para o navegador como exceção não capturada; falhas de download/compilação; perda de contexto WebGL.
-- **Não pode, ou não é garantido:** pânico dentro do próprio hook ou do JS chamado por ele; trap capturado por código de terceiros antes do evento global; travas sem exceção (cobertas só pelo aviso de demora, sem diagnóstico); erros de renderização que o wgpu não reporta (imagem errada sem erro); falhas antes do módulo da página rodar (HTML/JS da página inválidos). `navigator.gpu` não é consultado para nada no build de produção; passar na sonda de WebGL2 não prova que o motor vai iniciar, por isso o caminho de pânico continua necessário.
+- **Não pode, ou não é garantido:** pânico dentro do próprio hook ou do JS chamado por ele; pânico durante `add_plugins(DefaultPlugins)`, antes de o hook ser encadeado (a página não fica presa: o trap rejeita `init()` e aparece como `trap`; não verificado); download que trava sem erro (conexão parada: `init()` não resolve e não há aviso, porque o aviso de demora só começa após `init()`); trap capturado por código de terceiros antes do evento global; travas sem exceção (cobertas só pelo aviso de demora, sem diagnóstico); erros de renderização que o wgpu não reporta (imagem errada sem erro); falhas antes do módulo da página rodar (HTML/JS da página inválidos). `navigator.gpu` não é consultado para nada no build de produção; passar na sonda de WebGL2 não prova que o motor vai iniciar, por isso o caminho de pânico continua necessário.
 
 ## Testes de falha
 Cópias do build de produção com uma falha cada, geradas por `web/test/faults.sh dist/rl004/webgl2 dist/rl004/faults` (só desenvolvimento; `build.sh` não copia `web/test/`). O `index.html` de produção é idêntico a `web/index.html` (`cmp`). Chrome 159, servidor local, 2026-12-17.
@@ -67,10 +67,13 @@ Cópias do build de produção com uma falha cada, geradas por `web/test/faults.
 | `.wasm` corrompido | 4096 bytes | ERROR `wasm-load` | `CompileError … extends past end of the module` | **Medido: ok** |
 | JS 404 | `redline.js` removido | ERROR `wasm-load` | `Failed to fetch dynamically imported module` | **Medido: ok** |
 | Sem READY | `redlineReady` descartado; espera reduzida a 3 s na cópia | INITIALIZING com aviso de demora e botão | `sem READY 3000 ms após init()` | **Medido: ok** |
+| Navegador incompatível (módulo não roda) | erro de sintaxe inserido no módulo da cópia | "Este navegador não é compatível…", sem spinner | `module script did not run (unsupported browser)` | **Medido: ok** no Chrome 159 com o módulo quebrado; navegador antigo real não testado |
 | Erro assíncrono após READY | `loseContext()` no contexto do `#game` com o jogo rodando | ERROR `context-lost`, mensagem e botão | `ERROR context-lost (state was READY)` | **Medido: ok** |
 | `redlineFail("render")` | — | — | — | **Não verificado:** sem forma de provocar um erro do wgpu no WebGL2 sem código de falha no runtime; ocorre naturalmente no Safari com o build WebGPU (fora da produção) |
 | `trap` sem pânico | — | — | — | **Não verificado:** sem forma reproduzível sem código de falha |
 | Pânico depois de READY | — | — | — | **Não verificado** pelo mesmo motivo; o caminho é o mesmo hook do caso de inicialização |
+
+**Após a revisão independente** (script clássico de compatibilidade, `role="alert"` e foco em "Recarregar" no ERROR): o novo `web/index.html` foi copiado para `dist/rl004/webgl2*/` (o Rust não mudou; `build.sh` só copia a página) e as cópias com falha foram regeradas. Reexecutados no Chrome 159: normal (READY, foco no canvas), `old-browser`, `runtime-init` (texto com `role="alert"`, foco em "Recarregar"), `no-webgl2`, `wasm-404` e perda de contexto após READY; todos como na tabela. As capturas abaixo são anteriores a essa alteração.
 
 Capturas: [carregando](2026-12-17-loader-chrome-initializing.jpg), [erro](2026-12-17-loader-chrome-error.jpg).
 
@@ -103,7 +106,7 @@ Justificativa: o custo de manter a feature é pequeno (um `cfg` no módulo, no s
 ## Hashes (SHA-256)
 | Artefato | Produção (`dist/rl004/webgl2/`) | Benchmark (`dist/rl004/webgl2-bench/`) |
 |----------|------|-----------|
-| `index.html` | `b42449c4239980dc41439a5616606eed1f9eda04f30ecf710e8ba1c7deab7fe6` | igual |
+| `index.html` | `9384e2f7d049e269e343fb40de31095365788ef321475662d54a2a5a47e27d1f` (após a revisão; antes `b42449c4…`) | igual |
 | `redline.js` | `6aaa01210b1553e15a9aea7fcc9db0b454af22f96cb76ec3d24d89264e746689` | `16a007ddd8790bff20b342a5e8cf1f7bb9ca00bd021c38261b0cfafa090c22b0` |
 | `redline_bg.wasm` | `afe50d302496588034b5f1b02e39f1d2779857d891efaab34352207c55902340` | `9ea4a135fe7cf62058db0b6bd954a4e66d05eef9dbbc4d2bc5f952b942f9a440` |
 | bruto (`cargo`) | `ec715cfb…` | `0e78d7d6…` |
