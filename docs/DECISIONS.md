@@ -1,0 +1,50 @@
+# Decisões e hipóteses
+
+Status: `ABERTA` → `VALIDANDO` → `ACEITA` / `REJEITADA`. Aceitar exige evidência e revisão por quem não a produziu.
+
+## Decididas pelo produto
+Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
+
+## Evidência já coletada (2026-12-17, leitura de fontes; nada compilado)
+- E1: `bevy_rapier3d 0.37.0` declara `bevy ^0.20` e `rapier3d ^0.36.1` (crates.io).
+- E2: em Bevy 0.20.1 a feature `webgpu` sobrepõe `webgl2`; um build usa um só backend. `default_platform` ativa `webgl2`. [Cargo.toml](https://github.com/bevyengine/bevy/blob/v0.20.1/Cargo.toml), [examples README](https://github.com/bevyengine/bevy/blob/v0.20.1/examples/README.md)
+- E3: o mesmo README chama WebGPU de experimental e diz que a execução no navegador é single-thread, com possível engasgo de áudio.
+- E4: `bevy_rapier3d 0.37.0` tem `RayCastVehicleController`; `rapier3d 0.36.1` tem `DynamicRayCastVehicleController` (docs.rs).
+- E5: `avian3d 0.8.0` declara `bevy ^0.20` (crates.io).
+
+## Abertas
+| ID | Hipótese / pergunta | Evidência necessária | Risco | Critério de decisão | Tarefa |
+|----|---------------------|----------------------|-------|---------------------|--------|
+| D-01 | Bevy é adequado para web | cena 3D em Chrome e Safari; tamanho e boot | bundle grande, lacunas web | dentro do orçamento ou plano de redução | RL-002 |
+| D-02 | Rapier é a física | build WASM funcional (E1) | versões Bevy/Rapier divergirem em upgrades | compila e simula estável; senão avaliar avian3d (E5; controlador de veículo não verificado) | RL-005 |
+| D-03 | WebGPU preferido, WebGL2 fallback: dois builds, ou só WebGL2? | tamanho, FPS e visual de cada build (E2, E3) | dobro de build/teste; divergência visual | dois builds só se WebGPU trouxer ganho medido ou necessário | RL-003 |
+| D-04 | Thread única basta | frame time e áudio medidos | física + render estourarem o frame | threads só com ganho medido; exigem COOP/COEP | RL-012 |
+| D-05 | Controlador raycast do Rapier atende | rodas e suspensão dirigíveis (E4) | dirigibilidade fraca | se não der para ajustar aderência/suspensão, controlador próprio | RL-006 |
+| D-06 | Passo fixo (60 Hz ou mais) com renderização independente | teste com CPU limitada e aba oculta | instabilidade, "spiral of death" | sem explosões nem saltos após retorno | RL-005 |
+| D-07 | Build: script `cargo` + `wasm-bindgen` + `wasm-opt`, ou Trunk | protótipo | complexidade | o mais simples que atenda dois backends e SW | RL-002 |
+| D-08 | Camada web em TS/JS sem framework nem bundler | loader funcional | UI externa crescer | bundler só com necessidade real | RL-004 |
+| D-09 | Service Worker próprio | teste de atualização | versões misturadas | atualização atômica comprovada | RL-011 |
+| D-10 | Alcance do offline | teste de quota e despejo | prometer o que não funciona | só anunciar o testado | após M1 |
+| D-11 | Carregamento inicial mínimo + assets sob demanda | medição de boot | telas de espera longas | orçamento de boot | RL-004 |
+| D-12 | Compressão de textura/geometria | suporte no Bevy e custo de decoder | memória e download | ganho líquido medido | M2 |
+| D-13 | Gamepad via `bevy_gilrs` funciona no navegador | Chrome e Safari com controle físico | mapeamento divergente | ações corretas e reconexão | RL-008 |
+| D-14 | Hospedagem estática com HTTPS, MIME, Brotli e headers | escolha de provedor (gasto e publicação: aprovação humana) | headers indisponíveis | atende D-04 e D-09 | após M1 |
+| D-15 | Armazenamento de save/config | comparar localStorage e IndexedDB | despejo de dados | sem perda em atualização | M2 |
+| D-16 | Matriz de navegadores | testes reais | suporte prometido sem teste | só listar o testado | RL-012 |
+| D-17 | Mesmo código para nativo e WASM | build dos dois | `cfg` espalhado | diferenças isoladas em um módulo | RL-002 |
+| D-18 | Determinismo (`enhanced-determinism`) é necessário | requisitos de replay/ghost | custo de desempenho | só ativar com requisito | M2 |
+| D-19 | Hardware de referência | escolha do dono do produto | orçamento sem sentido | GPU integrada intermediária como piso proposto | RL-010 |
+| D-20 | Git LFS para assets binários | tamanho dos primeiros assets | repositório inchado | decidir antes do primeiro binário grande | M2 |
+| D-21 | Níveis de qualidade gráfica escalável e limites de shaders por backend (WebGL2 não tem compute) | mesma cena nos dois backends, com e sem sombras/pós-processamento | visual divergente; efeitos só-WebGPU | cada nível dentro do frame budget e com fallback WebGL2 | RL-003 |
+
+## Riscos Web-first/PWA
+| Risco | Mitigação |
+|-------|-----------|
+| `.wasm` grande | features mínimas do Bevy, perfil de release por tamanho, `wasm-opt`, medir desde RL-002 |
+| WebGPU ausente ou instável | build WebGL2 |
+| Iteração lenta (compilação) | medir; nativo para lógica |
+| Service Worker servindo versão velha | hash nos nomes, teste de atualização |
+| Memória estourar em carregamento | carregar em etapas, medir pico |
+| Aba suspensa quebrar física | pausa e limite de delta |
+| Áudio bloqueado ou engasgando | gesto inicial; medir |
+| Upgrades do Bevy quebrarem API | fixar versões; upgrade é tarefa própria |

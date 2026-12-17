@@ -1,0 +1,25 @@
+---
+id: RL-007
+title: Aceleração, frenagem e direção por teclado
+status: BACKLOG
+objective: Dirigir o veículo com o teclado.
+context: Item 6 e parte do 8 do marco M1. Ações abstratas, ver docs/TDD.md.
+assignee: vehicle-engineer
+reviewer: code-reviewer
+priority: P0
+dependencies:
+- RL-006
+allowed_scope:
+- src/
+- docs/
+constraints: []
+acceptance_criteria:
+- acelera, freia, dá ré e esterça
+- perda de foco zera as entradas
+- teclas do jogo não rolam a página
+verification:
+- alternar de aba com a tecla pressionada
+autonomy: review_required
+deliverables:
+- plugin de input
+notes: ''

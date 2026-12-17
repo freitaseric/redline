@@ -1,0 +1,28 @@
+---
+id: RL-011
+title: Build PWA instalável
+status: BACKLOG
+objective: Instalar o playground como PWA com atualização segura.
+context: D-09. Item 10 do marco M1. Ver docs/PWA_STRATEGY.md.
+assignee: systems-architect
+reviewer: code-reviewer
+priority: P1
+dependencies:
+- RL-004
+allowed_scope:
+- web/
+- docs/
+constraints:
+- apenas localhost; deploy exige aprovação humana
+acceptance_criteria:
+- instalável no Chrome e adicionável ao Dock no Safari
+- nova versão não mistura arquivos antigos e novos
+- comportamento sem rede documentado, sem prometer mais que o testado
+verification:
+- publicar duas versões em servidor local e atualizar
+autonomy: review_required
+deliverables:
+- manifest
+- service worker
+- ícones
+notes: ''

@@ -1,0 +1,33 @@
+# Orçamento de desempenho
+
+Todos os valores são **hipóteses pendentes de validação**. Nenhum foi medido. Revisar após RL-012.
+
+| Métrica | Valor inicial (hipótese, pendente de validação) |
+|---------|--------------------------------------------------|
+| `.wasm` comprimido (Brotli) | ≤ 10 MB |
+| Download inicial total | ≤ 25 MB |
+| Tempo de carregamento inicial (cache frio, 50 Mbps) | ≤ 8 s |
+| Tempo até primeira interação | ≤ 10 s; boot com cache quente ≤ 3 s |
+| Assets iniciais | ≤ 12 MB |
+| Memória da aba | ≤ 700 MB |
+| FPS (1080p) | 60 |
+| Frame time | p95 ≤ 16,7 ms; p99 ≤ 25 ms |
+| Simulação física por frame | ≤ 3 ms |
+| Renderização por frame | ≤ 10 ms |
+| Carregamento de pista (cache frio) | ≤ 10 s |
+| Sessão de 30 min | sem travamento; memória cresce ≤ 5% após estabilizar |
+
+**Hardware de referência:** a definir (D-19). O Mac de desenvolvimento (Apple M5, 16 GB) não representa o jogador médio.
+
+## Registro obrigatório de benchmark
+Salvar em `docs/benchmarks/AAAA-MM-DD-cenario.md`:
+
+- Ambiente (dev/release, servidor, cache frio ou quente)
+- Navegador e versão
+- Sistema operacional
+- Hardware
+- Configuração gráfica (backend, resolução, qualidade, DPR)
+- Versão do build (commit)
+- Cenário testado
+- Resultado
+- Método de medição (ferramenta, duração, repetições)

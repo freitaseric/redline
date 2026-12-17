@@ -1,0 +1,28 @@
+---
+id: RL-004
+title: 'Camada web: loader e erros de boot'
+status: BACKLOG
+objective: Carregar o runtime com progresso, detecção de recursos e falhas legíveis.
+context: D-08 e D-11.
+assignee: systems-architect
+reviewer: code-reviewer
+priority: P1
+dependencies:
+- RL-003
+allowed_scope:
+- web/
+- src/
+- docs/
+constraints:
+- sem framework de UI
+acceptance_criteria:
+- barra de progresso no download
+- mensagem para navegador sem suporte, falha de rede e panic no boot
+- clique inicial libera foco e áudio
+- seleciona o build conforme D-03
+verification:
+- forçar cada falha e observar a mensagem
+autonomy: review_required
+deliverables:
+- web/ com loader
+notes: ''

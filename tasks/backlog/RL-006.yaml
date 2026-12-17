@@ -1,0 +1,29 @@
+---
+id: RL-006
+title: Veículo experimental com rodas e suspensão
+status: BACKLOG
+objective: Ter um veículo dirigível com suspensão básica.
+context: D-05. Itens 4 e 7 do marco M1.
+assignee: vehicle-engineer
+reviewer: code-reviewer
+priority: P0
+dependencies:
+- RL-005
+allowed_scope:
+- src/
+- docs/
+constraints:
+- geometria primitiva, sem arte
+acceptance_criteria:
+- chassi com 4 rodas raycast apoia e amortece
+- atravessa rampa e desnível sem capotar parado ou tremer
+- parâmetros em arquivo de dados
+- D-05 com recomendação
+verification:
+- cargo test --locked
+- roteiro de teste no navegador
+autonomy: review_required
+deliverables:
+- plugin do veículo
+- arquivo de parâmetros
+notes: ''

@@ -1,0 +1,25 @@
+---
+id: RL-008
+title: Viabilidade de gamepad
+status: BACKLOG
+objective: Verificar controle por gamepad no navegador.
+context: D-13. Precisa de um controle físico e de um humano para operá-lo.
+assignee: qa-engineer
+reviewer: human
+priority: P1
+dependencies:
+- RL-007
+allowed_scope:
+- src/
+- docs/
+constraints: []
+acceptance_criteria:
+- 'viabilidade determinada em Chrome e Safari, incluindo eixos, gatilhos e reconexão: funciona, ou a limitação está documentada com evidência'
+- D-13 atualizado
+verification:
+- teste manual com controle físico registrado
+autonomy: review_required
+deliverables:
+- mapeamento
+- relatório
+notes: ''

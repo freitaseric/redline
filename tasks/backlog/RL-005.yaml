@@ -1,0 +1,30 @@
+---
+id: RL-005
+title: Física Rapier no navegador com passo fixo
+status: BACKLOG
+objective: Executar simulação física estável em WASM.
+context: D-02 e D-06. Item 3 do marco M1.
+assignee: vehicle-engineer
+reviewer: code-reviewer
+priority: P0
+dependencies:
+- RL-002
+allowed_scope:
+- src/
+- Cargo.toml
+- Cargo.lock
+- docs/
+constraints: []
+acceptance_criteria:
+- corpos rígidos sobre o chão em Chrome e Safari
+- passo fixo com limite de passos por frame
+- sem explosão após CPU 4x mais lenta ou 60 s em aba oculta
+- tempo de física por frame registrado
+verification:
+- cargo test --locked
+- teste manual de throttling e aba oculta
+autonomy: review_required
+deliverables:
+- plugin de física
+- medições
+notes: ''

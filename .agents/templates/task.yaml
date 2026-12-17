@@ -1,0 +1,16 @@
+id: RL-000
+title: ""
+status: BACKLOG
+objective: ""
+context: ""
+assignee: systems-architect
+reviewer: code-reviewer
+priority: P2
+dependencies: []
+allowed_scope: [""]
+constraints: []
+acceptance_criteria: [""]
+verification: [""]
+autonomy: review_required
+deliverables: [""]
+notes: ""

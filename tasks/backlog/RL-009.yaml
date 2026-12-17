@@ -1,0 +1,24 @@
+---
+id: RL-009
+title: Câmera de acompanhamento
+status: BACKLOG
+objective: Seguir o veículo de forma estável.
+context: Item 5 do marco M1.
+assignee: graphics-engineer
+reviewer: code-reviewer
+priority: P1
+dependencies:
+- RL-006
+allowed_scope:
+- src/
+constraints: []
+acceptance_criteria:
+- segue com suavização independente do frame rate
+- sem tremor visível a 30 e 60 FPS
+verification:
+- cargo test --locked
+- teste visual no navegador
+autonomy: review_required
+deliverables:
+- plugin de câmera
+notes: ''

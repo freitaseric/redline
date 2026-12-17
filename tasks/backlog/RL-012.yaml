@@ -1,0 +1,29 @@
+---
+id: RL-012
+title: Relatório M1 e decisão go/no-go
+status: BACKLOG
+objective: Decidir se a arquitetura segue.
+context: Consolida D-01 a D-06, D-16 e o orçamento. Gamepad pode ser declarado inviável sem bloquear.
+assignee: systems-architect
+reviewer: human
+priority: P0
+dependencies:
+- RL-007
+- RL-008
+- RL-009
+- RL-010
+- RL-011
+allowed_scope:
+- docs/
+constraints: []
+acceptance_criteria:
+- benchmark de 30 min registrado
+- PERFORMANCE_BUDGET revisado com medições
+- cada decisão com aceitar, rejeitar ou manter aberta
+verification:
+- revisão independente das evidências
+autonomy: review_required
+deliverables:
+- relatório M1
+- DECISIONS.md atualizado
+notes: ''

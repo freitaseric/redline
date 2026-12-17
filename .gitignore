@@ -1,0 +1,10 @@
+/target/
+/dist/
+.env
+.env.*
+*.pem
+*.key
+/secrets/
+.DS_Store
+.claude/settings.local.json
+.claude/.cc-writes/

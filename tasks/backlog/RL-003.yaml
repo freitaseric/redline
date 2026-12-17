@@ -1,0 +1,28 @@
+---
+id: RL-003
+title: Comparar WebGL2 e WebGPU
+status: BACKLOG
+objective: Decidir a estratégia de backend gráfico.
+context: 'D-03: em Bevy 0.20.1 o backend é escolhido no build (E2).'
+assignee: graphics-engineer
+reviewer: code-reviewer
+priority: P0
+dependencies:
+- RL-002
+allowed_scope:
+- Cargo.toml
+- src/
+- web/
+- docs/
+constraints: []
+acceptance_criteria:
+- build de cada backend gerado
+- tamanho, FPS, frame time e diferenças visuais medidos por navegador
+- D-03 com recomendação
+verification:
+- rodar os dois builds na mesma cena e hardware
+autonomy: review_required
+deliverables:
+- relatório em docs/benchmarks/
+- D-03 atualizado
+notes: ''

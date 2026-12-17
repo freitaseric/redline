@@ -1,0 +1,25 @@
+# Technical Design Document (inicial)
+
+Detalhes entram aqui depois que os spikes do primeiro marco confirmarem a stack. Camadas: [ARCHITECTURE](ARCHITECTURE.md).
+
+## Stack candidata (versões publicadas no crates.io em 2026-12-17)
+| Item | Versão | Situação |
+|------|--------|----------|
+| bevy | 0.20.1 (MSRV 1.97.1) | candidata |
+| bevy_rapier3d | 0.37.0 (declara bevy ^0.20, rapier3d ^0.36.1) | compatibilidade declarada, não compilada |
+| rapier3d | 0.36.1 | candidata |
+| wasm-bindgen / cli | 0.2.130 | CLI deve ter a mesma versão do crate no `Cargo.lock` |
+
+## Simulação
+- Física em passo fixo, separada da renderização, com limite de passos por frame.
+- Veículo: ponto de partida é o controlador raycast do Rapier (D-05).
+- Parâmetros de veículo em arquivo de dados.
+
+## Input
+Ações abstratas (`throttle`, `brake`, `steer`) alimentadas por teclado ou gamepad; touch poderá ser mais uma fonte. Ao perder foco, zerar entradas.
+
+## Telemetria
+FPS, frame time (p50/p95/p99), tempo de física, memória WASM, tempos de boot. Overlay no jogo e exportação para registrar benchmarks.
+
+## Testes
+Lógica pura em `cargo test` (nativo); boot e comportamento no navegador verificados por tarefa. Automação de navegador: decidir depois do primeiro boot.

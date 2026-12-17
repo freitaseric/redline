@@ -1,0 +1,27 @@
+---
+id: RL-010
+title: Telemetria e protocolo de benchmark
+status: BACKLOG
+objective: Medir desempenho de forma reproduzível.
+context: Item 9 do marco M1; D-19.
+assignee: qa-engineer
+reviewer: code-reviewer
+priority: P0
+dependencies:
+- RL-005
+allowed_scope:
+- src/
+- docs/
+constraints: []
+acceptance_criteria:
+- overlay com FPS, frame time p50/p95/p99, tempo de física e memória WASM
+- exportação com todos os campos do registro obrigatório
+- custo do overlay medido
+verification:
+- cargo test --locked
+- gerar um registro em Chrome e um em Safari
+autonomy: review_required
+deliverables:
+- plugin de telemetria
+- docs/benchmarks/
+notes: ''
