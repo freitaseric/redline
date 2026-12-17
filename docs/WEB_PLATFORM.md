@@ -20,7 +20,7 @@ Restrições a tratar. Itens sem evidência são hipóteses (ver [DECISIONS](DEC
 | Navegador | Prioridade | Neste Mac (macOS 27.3) | Testado (RL-002) |
 |-----------|-----------|------------------------|------------------|
 | Chrome desktop | 1 | 159.0.8154.60 | cena renderizada, console sem erros, WebGL2 |
-| Safari desktop | 2 | 27.3 | cena renderizada, console sem erros (responsável humano, build anterior ao remapeamento de caminhos); backend não registrado |
+| Safari desktop | 2 | 27.3 | cena renderizada, console sem erros (informado pelo responsável humano, repetido no build atual); backend não registrado |
 | Firefox desktop | 2 | não instalado | não testado |
 | Edge / Windows / Linux | 3 | sem ambiente | não testado |
 
