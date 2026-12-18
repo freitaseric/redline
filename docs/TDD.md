@@ -7,7 +7,7 @@ Detalhes entram aqui depois que os spikes do primeiro marco confirmarem a stack.
 | Item               | Versão                                        | Situação                                             |
 | ------------------ | --------------------------------------------- | ---------------------------------------------------- |
 | bevy               | 0.20.1 (MSRV 1.97.1)                          | compilada e executada (RL-002)                       |
-| bevy_rapier3d      | 0.37.0, `default-features = false`, só `dim3` | compilado e executado em WASM e nativo (RL-005, spike; D-02 em validação) |
+| bevy_rapier3d      | 0.37.0, `default-features = false`, só `dim3` | compilado e executado em WASM e nativo (RL-005; D-02 aceita) |
 | rapier3d           | 0.36.1 (`std`, `f32`; sem `parallel`)         | compilado (dependência do bevy_rapier3d)             |
 | wasm-bindgen / cli | 0.2.130                                       | CLI deve ter a mesma versão do crate no `Cargo.lock` |
 
