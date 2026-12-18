@@ -33,13 +33,13 @@ Data: 2026-12-18. Branch `task/RL-006-vehicle-playground`. Tudo abaixo foi medid
 4. Chassi com `Sleeping::disabled()` (o Rapier só acorda o veículo com força positiva).
 
 ## Não verificado
-- Safari 27.3 e Firefox: não testados. Chrome (Browser pane do app, ANGLE/Metal, Apple M5): build `webgl2` de produção carregou (READY em 532 ms), W acelera, A curva à esquerda, S freia; sem erro de console; `scrollY` 0. Eventos de teclado sintéticos apenas: troca de aba, perda de foco real, Cmd+R/Cmd+L/F5 **não verificados** (RL006-05 segue aberto).
+- Safari 27.3 e Firefox: não testados. Safari 27.3 (informado pelo responsável): o build carregou, READY em 462 ms, sem erro no console; teclado e foco não informados. Chrome (Browser pane do app, ANGLE/Metal, Apple M5): build `webgl2` de produção carregou (READY em 532 ms), W acelera, A curva à esquerda, S freia; sem erro de console; `scrollY` 0. Eventos de teclado sintéticos apenas: troca de aba, perda de foco real, Cmd+R/Cmd+L/F5 **não verificados** (RL006-05 segue aberto).
 - Telemetria HTML, câmera chase, jitter e desempenho (fase 2): não feitos. Nenhum benchmark de frame time foi rodado.
 - Valores em ambiente headless nativo; o WASM não foi comparado numericamente (determinismo entre nativo e WASM não verificado).
 
 ## Tamanho do .wasm (produção, webgl2)
 RL-005: 22.020.279 B. Agora: 22.061.805 B (+41.526 B, +0,19%), com `ron 0.12.3` e `serde 1.0.230`.
 
-## Recomendação para o gate
-Manter D-05 em validação ou aceitar com ressalvas: o controlador cumpre dirigibilidade simcade com parâmetros (aderência, esterço, freio, ré, colisão), mas limites 1 e 2 impedem sobre-esterço e rolagem expressivos. Decisão humana: aceitar, rejeitar ou manter aberta.
+## Recomendação e decisão do gate
+Recomendação era manter em validação ou aceitar com ressalvas: o controlador cumpre dirigibilidade simcade com parâmetros (aderência, esterço, freio, ré, colisão), mas limites 1 e 2 impedem sobre-esterço e rolagem expressivos. **Decisão do responsável humano (2026-12-18): D-05 aceita**, com os limites acima registrados em `docs/DECISIONS.md`.
 Decisão pendente: em Reverse com v_long positivo, W troca para Forward (adotado) ou só trocar dentro da banda de parada.
