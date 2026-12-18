@@ -67,4 +67,4 @@ notes: |
   Fase 1 usa a câmera fixa e o registro do console já existentes. Condição transitória: durante a fase 1 o
   registro do estado do veículo continua em src/bench.rs (não é métrica de desempenho; a separação definitiva
   é na fase 2, e a fase 1 não altera bench.rs nem antecipa a telemetria). A inclusão de ron e serde acontece na implementação, não na especificação.
-  Fases 1 e 2 implementadas em 2026-12-18 (D-05 aceita no gate). Pendências humanas: RL006-09 (5 min e frame time em Chrome 159 e Safari 27.3), RL006-05 manual e a frequência de 4 Hz medida em aba visível. Relatórios: docs/benchmarks/2026-12-18-vehicle-playground-fase1.md e -final.md.
+  Fases 1 e 2 implementadas em 2026-12-18 (D-05 aceita no gate). Pendências humanas: RL006-09 (5 min e frame time em Chrome 159 e Safari 27.3), RL006-05 manual e a frequência de 4 Hz no Chrome (Safari 27.3 medido pelo responsável: 4,025 Hz). Relatórios: docs/benchmarks/2026-12-18-vehicle-playground-fase1.md e -final.md.
