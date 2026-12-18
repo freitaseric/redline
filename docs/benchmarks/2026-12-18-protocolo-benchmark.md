@@ -40,7 +40,7 @@ Duas execuções anteriores foram **descartadas**: com builds em paralelo (FPS 5
 |------|--------|
 | `.wasm` bench (esta tarefa − bench anterior) | +1.389 bytes brutos / +669 Brotli 11 |
 | `.wasm` bench − produção (total da instrumentação) | +20.448 brutos / +5.013 Brotli 11 |
-| `index.html` bench (painel) | @HTML@ |
+| `index.html` bench (painel) | +5.979 brutos / +1.952 Brotli 11 (build `376ae4e66954`; o registro do Chrome usou o painel anterior, sem a regra única de validade) |
 | Produção (`dist/webgl2`) | `.wasm`, `.js` e `index.html` idênticos byte a byte ao build anterior |
 | Memória reservada a mais | 8 KiB (2 × 1024 `f32`) |
 | Relatório por segundo (`cost_ms`: resumos, JSON, chamada JS e JS do painel) | mediana 0,2 ms, máx 4,9 ms (num trecho de queda), 1 vez por segundo |
