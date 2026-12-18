@@ -40,14 +40,14 @@ Duas execuções anteriores foram **descartadas**: com builds em paralelo (FPS 5
 |------|--------|
 | `.wasm` bench (esta tarefa − bench anterior) | +1.389 bytes brutos / +669 Brotli 11 |
 | `.wasm` bench − produção (total da instrumentação) | +20.448 brutos / +5.013 Brotli 11 |
-| `index.html` bench (painel) | +5.190 brutos / +1.675 Brotli 11 |
+| `index.html` bench (painel) | @HTML@ |
 | Produção (`dist/webgl2`) | `.wasm`, `.js` e `index.html` idênticos byte a byte ao build anterior |
 | Memória reservada a mais | 8 KiB (2 × 1024 `f32`) |
-| Relatório por segundo (`cost_ms`: resumos, JSON, chamada JS e painel) | mediana 0,2 ms, máx 4,9 ms (num trecho de queda), 1 vez por segundo |
+| Relatório por segundo (`cost_ms`: resumos, JSON, chamada JS e JS do painel) | mediana 0,2 ms, máx 4,9 ms (num trecho de queda), 1 vez por segundo |
 | Painel JS por atualização | 43 atualizações, média 0,13 ms, máx 1,4 ms |
-| Coleta por quadro (dois `push`) | abaixo da resolução do relógio (0,1 ms no Chrome); não medida |
+| Coleta por quadro (dois `push` e um `Instant::now()`, que no WASM é uma chamada a `performance.now()`) | abaixo da resolução do relógio (0,1 ms no Chrome); não medida |
 
-Resolução: `performance.now()` e `Instant` no navegador têm 0,1 ms no Chrome; valores menores aparecem como 0. Frame time não mostra o custo nesta cena (teto do vsync, como na D-22).
+Resolução: `performance.now()` e `Instant` no navegador têm 0,1 ms no Chrome; valores menores aparecem como 0. As medidas do painel cobrem só o JS: o recálculo de estilo, layout e pintura que a troca de texto provoca não entra. Com `?bench` o canvas tem 1280 px CSS; num viewport mais estreito que isso mais o painel (como os 1275 px deste registro) o painel cobre parte do canvas, o que pode mudar a composição em relação à RL-003 (não medido). Frame time não mostra o custo nesta cena (teto do vsync, como na D-22).
 
 ## Verificações
 - `cargo fmt --check`; `cargo clippy --locked -- -D warnings` nativo e `wasm32`, sem features, `bench`, `telemetry` e `telemetry,bench`: sem avisos.

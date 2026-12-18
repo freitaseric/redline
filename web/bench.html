@@ -27,6 +27,8 @@
     // without setting document.hidden; the frame that ends it falls outside the window, so the summary
     // alone looks clean. Below 95% the run is invalid.
     const coverage = (w) => (w.avg_fps ? w.frames / w.avg_fps / w.window_s : 0);
+    // Same rule for the panel and the export: visible tab, no page errors, frames cover >= 95%.
+    const isValid = (w) => !w.hidden && w.errors.length === 0 && coverage(w) >= 0.95;
     // Called by the runtime once per second (src/bench.rs) with the stats of the last second.
     window.redlineBenchProgress = (json) => {
       const t0 = performance.now();
@@ -39,7 +41,7 @@
         `física/quadro p95 ${f(p.physics_frame_p95_ms, 2)}  máx ${f(p.physics_frame_max_ms, 2)} ms\n` +
         `memória WASM ${f(p.wasm_memory_bytes / 1048576)} MiB\n` +
         (w ? `janela ${w.window_s} s: p95 ${f(w.p95_ms)}  p99 ${f(w.p99_ms)} ms, ${w.frames} quadros` +
-             (coverage(w) < 0.95 ? `, INVÁLIDA (cobre ${f(coverage(w) * 100, 0)}%)` : "")
+             (isValid(w) ? "" : `, INVÁLIDA (cobre ${f(coverage(w) * 100, 0)}%, ${w.errors.length} erros${w.hidden ? ", aba oculta" : ""})`)
            : `janela de ${location.search.includes("bench") ? "5 s + 30 s: medindo…" : "30 s: abra com ?bench"}`) +
         `\npainel ${f(cost.updates ? cost.total_ms / cost.updates : 0, 3)} ms/atualização`;
       const dt = performance.now() - t0;
@@ -81,7 +83,7 @@
         result: {
           window: w,
           window_coverage: w && coverage(w),
-          valid: !!w && !w.hidden && coverage(w) >= 0.95 && w.errors.length === 0,
+          valid: !!w && isValid(w),
           progress_columns: COLUMNS,
           progress: rows,
         },

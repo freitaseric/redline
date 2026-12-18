@@ -50,7 +50,7 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 | D-16 | Matriz de navegadores | testes reais | suporte prometido sem teste | só listar o testado | RL-012 |
 | D-17 | Mesmo código para nativo e WASM | build dos dois | `cfg` espalhado | diferenças isoladas em um módulo | RL-002 |
 | D-18 | Determinismo (`enhanced-determinism`) é necessário | requisitos de replay/ghost | custo de desempenho | só ativar com requisito | M2 |
-| D-19 | Hardware de referência | escolha do dono do produto | orçamento sem sentido | GPU integrada intermediária como piso proposto | RL-012 (a RL-010 entregou o protocolo e registra o hardware de cada medição; a escolha segue com o dono do produto) |
+| D-19 | Hardware de referência | escolha do dono do produto | orçamento sem sentido | GPU integrada intermediária como piso proposto | RL-010 (protocolo entregue, com o hardware de cada medição registrado; a escolha do hardware de referência segue pendente com o dono do produto) |
 | D-20 | Git LFS para assets binários | tamanho dos primeiros assets | repositório inchado | decidir antes do primeiro binário grande | M2 |
 | D-21 | Níveis de qualidade gráfica escalável e limites de shaders por backend (WebGL2 não tem compute) | mesma cena nos dois backends, com e sem sombras/pós-processamento | visual divergente; efeitos só-WebGPU | cada nível dentro do frame budget e com fallback WebGL2 | RL-003 (parcial: E9; níveis de qualidade não testados, exigem cena representativa; proposta: tarefa própria) |
 
