@@ -19,14 +19,19 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 - E9: no WebGL2 o Bevy desativa OIT, BackgroundMotionVectors, SSAO e Atmosphere; no WebGPU todos carregam. [Relatório](benchmarks/2026-12-17-webgl2-vs-webgpu.md)
 - E10: Safari 27.3 padrão: WebGL2 roda (p50 17 ms, p95 18 ms, sem erros); WebGPU obtém adaptador mas o Bevy encerra com `Fragment module is invalid` (validação do shader), tela preta. `navigator.gpu` presente não garante que o build WebGPU funcione.
 
+## Evidência medida na RL-005 (2026-12-17, Chrome 159 e nativo, Apple M5; Safari não executado)
+- E11: `bevy_rapier3d 0.37.0` com `default-features = false` e só `dim3` compila e roda em WASM WebGL2 (Chrome 159) e no nativo; `rapier3d` com `std`/`f32`, sem `parallel`; nenhuma feature nova do Bevy. `.wasm` de produção +3,59 MB bruto, **+0,72 MB em Brotli** (3,22 → 3,93 MB).
+- E12: `TimestepMode::Fixed` avança `dt` por execução, sem acumulador; com `in_fixed_schedule()` e `Time<Fixed>` a 64 Hz, a mesma entrada por tick dá posição final idêntica com quadros de 30, 60 e 144 FPS e repetição idêntica bit a bit no nativo (testes headless).
+- E13: `Time<Virtual>::max_delta` padrão = 250 ms → no máximo 16 passos por quadro; trava de 5 s e quadros de +60 ms no Chrome sem explosão nem perda de contato.
+- E14: física (sync + passo + writeback) p95 de 0,2 ms por quadro no Chrome (cena trivial; resolução do relógio 0,1 ms).
+- E15: limites do `RayCastVehicleController`: pneu sem curva de escorregamento, sem resistência ao rolamento, freio como impulso por passo, chassi só acorda com força de motor positiva, velocidade reportada inclui componente vertical. [Relatório](benchmarks/2026-12-17-physics-spike.md)
+
 ## Abertas
 | ID | Hipótese / pergunta | Evidência necessária | Risco | Critério de decisão | Tarefa |
 |----|---------------------|----------------------|-------|---------------------|--------|
 | D-01 | Bevy é adequado para web | cena 3D em Chrome e Safari; tamanho e boot | bundle grande, lacunas web | dentro do orçamento ou plano de redução | RL-002 |
-| D-02 | Rapier é a física | build WASM funcional (E1) | versões Bevy/Rapier divergirem em upgrades | compila e simula estável; senão avaliar avian3d (E5; controlador de veículo não verificado) | RL-005 |
 | D-04 | Thread única basta | frame time e áudio medidos | física + render estourarem o frame | threads só com ganho medido; exigem COOP/COEP | RL-012 |
-| D-05 | Controlador raycast do Rapier atende | rodas e suspensão dirigíveis (E4) | dirigibilidade fraca | se não der para ajustar aderência/suspensão, controlador próprio | RL-006 |
-| D-06 | Passo fixo (60 Hz ou mais) com renderização independente | teste com CPU limitada e aba oculta | instabilidade, "spiral of death" | sem explosões nem saltos após retorno | RL-005 |
+| D-05 | Controlador raycast do Rapier atende | rodas e suspensão dirigíveis (E4); limites levantados na RL-005 (E15) | dirigibilidade fraca | se não der para ajustar aderência/suspensão, controlador próprio | RL-006 |
 | D-07 | Build: script `cargo` + `wasm-bindgen` + `wasm-opt`, ou Trunk | protótipo | complexidade | o mais simples que atenda dois backends e SW | RL-002 |
 | D-08 | Camada web em TS/JS sem framework nem bundler | loader funcional | UI externa crescer | bundler só com necessidade real | RL-004 |
 | D-09 | Service Worker próprio | teste de atualização | versões misturadas | atualização atômica comprovada | RL-011 |
@@ -49,6 +54,8 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 | D-01 | VALIDANDO | cena 3D no Chrome 159 (WebGL2) e no Safari 27.3 (informado pelo responsável humano; backend não registrado). Medições do build anterior ao remapeamento de caminhos: `.wasm` 3,2 MB (Brotli 11); boot 7,6 s na primeira carga em servidor local (meta a 50 Mbps não medida). [Registro](benchmarks/2026-12-17-boot-cena-3d.md) |
 | D-07 | VALIDANDO | `web/build.sh [webgl2\|webgpu] [bench]` (`cargo` + `wasm-bindgen` + `wasm-opt`), sem Trunk; dois backends em `dist/<backend>/` (RL-003), variante de benchmark em `dist/<backend>-bench/` (RL-004). SW ainda não testado |
 | D-17 | VALIDANDO | mesmo código compila e roda nativo (Metal) e WASM; dois `cfg(target_arch = "wasm32")` em `src/main.rs` (módulo `web` e bloco com os sinais de pronto e de falha), código web em `src/web.rs` |
+| D-02 | VALIDANDO | RL-005 (E11, E13, E14): Rapier compila e simula estável em WASM WebGL2 no Chrome 159 e no nativo. **Recomendação: aceitar para o M1, com ressalvas** (Safari não executado, cena trivial, upgrades do Bevy presos ao `bevy_rapier3d`). Aguarda aprovação humana. [Relatório](benchmarks/2026-12-17-physics-spike.md) |
+| D-06 | VALIDANDO | RL-005 (E12, E13): 64 Hz em `FixedUpdate`, `TimestepMode::Fixed` sincronizado, limite de 16 passos por quadro via `max_delta`. **Recomendação: aceitar a forma**; pendentes aba oculta real (Chrome e Safari) e CPU 4x (Chrome). Aguarda aprovação humana |
 | D-08 | VALIDANDO | RL-004: loader em JS puro no `web/index.html`, sem framework nem bundler; estados e falhas testados no Chrome 159; Safari 27.3 só inicialização normal (READY em 1010 ms). [Relatório](benchmarks/2026-12-17-loader-resiliencia.md) |
 
 ## Aceitas
