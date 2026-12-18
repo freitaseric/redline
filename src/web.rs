@@ -13,6 +13,15 @@ extern "C" {
     #[cfg(feature = "bench")]
     #[wasm_bindgen(js_name = redlineBench)]
     fn redline_bench(json: &str);
+    #[cfg(feature = "telemetry")]
+    #[wasm_bindgen(js_name = redlineTelemetry)]
+    fn redline_telemetry(json: &str);
+}
+
+/// Hands one driving snapshot (JSON) to the page.
+#[cfg(feature = "telemetry")]
+pub fn report_telemetry(json: &str) {
+    redline_telemetry(json);
 }
 
 /// Hands the benchmark summary (JSON) to the page once.

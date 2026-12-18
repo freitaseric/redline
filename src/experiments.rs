@@ -715,3 +715,123 @@ fn e8_roll_vs_stiffness_and_center_of_mass() {
         skid_report(&format!("E8 {name} @12 m/s"), &s);
     }
 }
+
+// ---------------------------------------------------------------- RL006-06 camera and jitter
+
+fn drive_script(s: &Sample) -> VehicleInput {
+    let t = s.tick / HZ;
+    match t {
+        1..=4 => VehicleInput {
+            throttle: 1.0,
+            steer: 0.0,
+            ..default()
+        },
+        5..=7 => VehicleInput {
+            throttle: 1.0,
+            steer: 1.0,
+            ..default()
+        },
+        8..=11 => VehicleInput {
+            brake: 1.0,
+            steer: -1.0,
+            ..default()
+        },
+        _ => VehicleInput {
+            brake: 1.0,
+            ..default()
+        },
+    }
+}
+
+#[test]
+fn rl006_06_camera_path_is_the_same_at_30_60_144_fps() {
+    let sim = Sim::new().at(Vec3::new(40.0, REST_Y, 0.0), 0.0, 0.0);
+    let frames = [
+        ("30", Duration::from_nanos(33_333_333)),
+        ("60", FRAME_60),
+        ("144", Duration::from_nanos(6_944_444)),
+    ];
+    let runs: Vec<_> = frames
+        .iter()
+        .map(|&(n, f)| (n, run(&sim.clone().frame(f), 14 * HZ, drive_script)))
+        .collect();
+    let reference = &runs[1].1.samples;
+    for (name, r) in &runs {
+        let worst = r
+            .samples
+            .iter()
+            .zip(reference)
+            .map(|(a, b)| a.camera.distance(b.camera))
+            .fold(0.0, f32::max);
+        println!(
+            "RL006-06 camera at {name} FPS vs 60 FPS: max difference {worst:.2e} m over {} ticks",
+            reference.len()
+        );
+        assert!(worst <= 0.02);
+    }
+}
+
+#[test]
+fn rl006_06_camera_keeps_facing_the_heading_in_reverse_and_in_turns() {
+    let sim = Sim::new().at(Vec3::new(40.0, REST_Y, 0.0), 0.0, 0.0);
+    let r = run(&sim, 14 * HZ, drive_script);
+    let mut worst = 1.0_f32;
+    let mut reversed = false;
+    for (s, _) in r.samples.iter().zip(0..) {
+        let cam_forward = (s.pos - s.camera).with_y(0.0).normalize();
+        let car_forward = (s.rot * Vec3::X).with_y(0.0).normalize();
+        worst = worst.min(cam_forward.dot(car_forward));
+        reversed |= s.gear == Gear::Reverse && s.v_long < -1.0;
+    }
+    println!(
+        "RL006-06 camera: min dot(camera heading, chassis heading) {worst:.3}; reverse driven: {reversed}"
+    );
+    assert!(reversed, "the script must actually reverse");
+    assert!(worst > 0.3, "camera swung against the heading: {worst}");
+}
+
+#[test]
+fn rl006_06_jitter_of_the_car_in_the_world_and_in_the_frame() {
+    // Coasting from 10 m/s: smooth speed, so what is left is the 64 Hz tick against the frame rate.
+    for (name, frame) in [
+        ("30", Duration::from_nanos(33_333_333)),
+        ("60", FRAME_60),
+        ("144", Duration::from_nanos(6_944_444)),
+    ] {
+        let sim = Sim::new()
+            .at(Vec3::new(-15.0, REST_Y, 0.0), 0.0, 10.0)
+            .frame(frame);
+        let r = run(&sim, 9 * HZ, idle);
+        let f: Vec<_> = r
+            .frames
+            .iter()
+            .filter(|x| (2.0..8.0).contains(&x.time))
+            .collect();
+        let step: Vec<f32> = f
+            .windows(2)
+            .map(|p| (p[1].chassis - p[0].chassis).with_y(0.0).length())
+            .collect();
+        let mean_step = step.iter().sum::<f32>() / step.len() as f32;
+        let world: Vec<f32> = step.iter().map(|d| d - mean_step).collect();
+        // Chassis position in the camera frame.
+        let local: Vec<Vec3> = f
+            .iter()
+            .map(|x| x.camera_rot.inverse() * (x.chassis - x.camera))
+            .collect();
+        // Frame-to-frame change of that vector: 0 when the car holds its place in the view.
+        let framing: Vec<f32> = local.windows(2).map(|p| p[1].distance(p[0])).collect();
+        let rms = |v: &[f32]| (v.iter().map(|x| x * x).sum::<f32>() / v.len() as f32).sqrt();
+        let max = |v: &[f32]| v.iter().map(|x| x.abs()).fold(0.0, f32::max);
+        println!(
+            "RL006-06 jitter at {name} FPS (max ticks/frame {}): world step irregularity rms {:.1} cm, max {:.1} cm (mean step {:.1} cm); \
+             car in camera frame, per-frame change: rms {:.1} cm, max {:.1} cm",
+            r.max_ticks_per_frame,
+            rms(&world) * 100.0,
+            max(&world) * 100.0,
+            mean_step * 100.0,
+            rms(&framing) * 100.0,
+            max(&framing) * 100.0
+        );
+        assert!(finite(&r.samples));
+    }
+}

@@ -8,10 +8,13 @@ use bevy_rapier3d::prelude::RayCastVehicleController;
 
 #[cfg(feature = "bench")]
 mod bench;
+mod camera;
 #[cfg(test)]
 mod experiments;
 mod input;
 mod physics;
+#[cfg(feature = "telemetry")]
+mod telemetry;
 #[cfg(test)]
 mod testkit;
 mod track;
@@ -35,9 +38,15 @@ fn main() {
     }));
     physics::add_simulation(&mut app, VehicleParams::prototype());
     app.add_systems(PostStartup, setup)
-        .add_systems(Update, (input::read_keyboard, place_wheels, follow_camera));
+        .add_systems(
+            FixedUpdate,
+            camera::follow_chassis.after(bevy_rapier3d::prelude::PhysicsSet::Writeback),
+        )
+        .add_systems(Update, (input::read_keyboard, place_wheels));
     #[cfg(feature = "bench")]
     bench::add(&mut app);
+    #[cfg(feature = "telemetry")]
+    telemetry::add(&mut app);
     #[cfg(target_arch = "wasm32")]
     {
         web::report_failures(&mut app);
@@ -108,9 +117,10 @@ fn setup(
     ));
     commands.spawn((
         Camera3d::default(),
+        camera::ChaseCamera::default(),
         // The default tonemapper needs the LUT textures (tonemapping_luts + ktx2 + zstd).
         Tonemapping::Reinhard,
-        Transform::from_xyz(-12.0, 14.0, 22.0).looking_at(Vec3::ZERO, Vec3::Y),
+        Transform::default(),
     ));
 }
 
@@ -121,14 +131,4 @@ fn place_wheels(
     for (visual, mut transform) in &mut wheels {
         *transform = vehicle.wheels[visual.0].local_transform();
     }
-}
-
-/// Phase 1 stopgap, not the chase camera (phase 2): a fixed world offset that keeps the car in
-/// view over the whole track. No smoothing, so it carries every physics step as-is.
-fn follow_camera(
-    chassis: Single<&Transform, (With<Chassis>, Without<Camera3d>)>,
-    mut camera: Single<&mut Transform, With<Camera3d>>,
-) {
-    camera.translation = chassis.translation + Vec3::new(-12.0, 14.0, 22.0);
-    camera.look_at(chassis.translation, Vec3::Y);
 }

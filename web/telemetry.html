@@ -1,0 +1,31 @@
+<!-- RL-006 / D-24: driving telemetry panel. Only web/build.sh injects this, for the telemetry variants. -->
+<style>
+  #telemetry {
+    position: fixed; top: 8px; left: 8px; z-index: 5; margin: 0; padding: 8px 10px;
+    font: 12px/1.35 ui-monospace, Menlo, monospace; color: #e6e6e6;
+    background: rgba(0, 0, 0, 0.65); border-radius: 6px; pointer-events: none; white-space: pre;
+  }
+</style>
+<pre id="telemetry" aria-live="off">sem dados</pre>
+<script>
+  // Called by the runtime at 4 Hz with one JSON snapshot; keeps the count for the 30 s rate check.
+  (() => {
+    const panel = document.getElementById("telemetry");
+    const stats = (window.redlineTelemetryStats = { calls: 0, first: 0, last: 0 });
+    const f = (v, d = 1) => Number(v).toFixed(d);
+    window.redlineTelemetry = (json) => {
+      const now = performance.now();
+      if (!stats.calls) stats.first = now;
+      stats.last = now;
+      stats.calls++;
+      const t = JSON.parse(json);
+      const wheel = (w, n) =>
+        `${n} ${w.contact ? "●" : "○"} len ${f(w.susp_len, 3)} F ${String(w.susp_force).padStart(5)} lat ${f(w.lat_sat, 2)}`;
+      panel.textContent =
+        `marcha ${t.gear}   v_h ${f(t.v_h)} m/s   v_long ${f(t.v_long)}   v_lat ${f(t.v_lat)}\n` +
+        `a_long ${f(t.a_long)} m/s²   guinada ${f(t.yaw_rate, 2)} rad/s\n` +
+        `motor ${f(t.motor, 2)}   freio ${f(t.brake, 2)}   esterço ${f(t.steer, 3)} rad\n` +
+        `${wheel(t.wheels[0], "FE")}\n${wheel(t.wheels[1], "FD")}\n${wheel(t.wheels[2], "TE")}\n${wheel(t.wheels[3], "TD")}`;
+    };
+  })();
+</script>

@@ -1,6 +1,7 @@
 //! Headless simulation harness shared by the tests: no window or renderer, time advanced by a
 //! fixed duration per update, driver input from a closure that sees the previous tick's sample.
 
+use crate::camera::{ChaseCamera, follow_chassis};
 use crate::input::VehicleInput;
 use crate::physics::{Chassis, PHYSICS_HZ, add_simulation};
 use crate::vehicle::{DriveState, Gear, VehicleParams, apply_input};
@@ -38,6 +39,7 @@ pub struct Sample {
     pub roll: f32,
     /// Body pitch: asin of the up axis along the forward axis (+ nose down).
     pub pitch: f32,
+    pub camera: Vec3,
     pub contacts: usize,
     pub susp_force: [f32; 4],
     pub susp_len: [f32; 4],
@@ -121,8 +123,23 @@ impl Sim {
 
 pub struct Run {
     pub samples: Vec<Sample>,
+    /// One entry per rendered frame (camera runs in `Update`).
+    pub frames: Vec<FrameSample>,
     pub max_ticks_per_frame: u32,
 }
+
+/// Chassis and camera as a frame would draw them.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct FrameSample {
+    pub time: f32,
+    pub chassis: Vec3,
+    pub chassis_rot: Quat,
+    pub camera: Vec3,
+    pub camera_rot: Quat,
+}
+
+#[derive(Resource, Default)]
+struct Frames(Vec<FrameSample>);
 
 #[derive(Resource)]
 struct Script(Box<dyn Fn(&Sample) -> VehicleInput + Send + Sync>);
@@ -172,6 +189,7 @@ fn record(
         ),
         With<Chassis>,
     >,
+    camera: Single<&Transform, (With<ChaseCamera>, Without<Chassis>)>,
 ) {
     per_frame.this_frame += 1;
     let (t, v, vehicle, drive) = chassis.single().unwrap();
@@ -192,6 +210,7 @@ fn record(
         gear: drive.gear,
         motor: drive.motor,
         steer: drive.steer,
+        camera: camera.translation,
         roll: up.dot(right_h).clamp(-1.0, 1.0).asin(),
         pitch: up.dot(flat).clamp(-1.0, 1.0).asin(),
         ..default()
@@ -210,6 +229,25 @@ fn record(
     last.0 = s;
 }
 
+fn log_frame(
+    time: Res<Time>,
+    mut frames: ResMut<Frames>,
+    chassis: Single<&Transform, (With<Chassis>, Without<ChaseCamera>)>,
+    camera: Single<&Transform, With<ChaseCamera>>,
+) {
+    frames.0.push(FrameSample {
+        time: time.elapsed_secs(),
+        chassis: chassis.translation,
+        chassis_rot: chassis.rotation,
+        camera: camera.translation,
+        camera_rot: camera.rotation,
+    });
+}
+
+fn spawn_camera(mut commands: Commands) {
+    commands.spawn((ChaseCamera::default(), Transform::default()));
+}
+
 fn end_frame(mut per_frame: ResMut<PerFrame>) {
     per_frame.max = per_frame.max.max(per_frame.this_frame);
     per_frame.this_frame = 0;
@@ -224,15 +262,21 @@ fn app(sim: &Sim, script: impl Fn(&Sample) -> VehicleInput + Send + Sync + 'stat
         .init_resource::<LastSample>()
         .init_resource::<Samples>()
         .init_resource::<PerFrame>()
+        .init_resource::<Frames>()
+        .add_systems(Startup, spawn_camera)
+        .add_systems(Update, log_frame)
         .add_systems(
             FixedUpdate,
             (
                 (init_pose, scripted_input).chain().before(apply_input),
-                record.after(PhysicsSet::Writeback),
+                follow_chassis.after(PhysicsSet::Writeback),
+                record.after(follow_chassis),
             ),
         )
         .add_systems(Last, end_frame);
     add_simulation(&mut app, sim.params.clone());
+    #[cfg(feature = "telemetry")]
+    crate::telemetry::add(&mut app);
     app
 }
 
@@ -248,8 +292,10 @@ pub fn run(
     }
     let mut samples = std::mem::take(&mut app.world_mut().resource_mut::<Samples>().0);
     samples.truncate(ticks as usize);
+    let frames = std::mem::take(&mut app.world_mut().resource_mut::<Frames>().0);
     Run {
         samples,
+        frames,
         max_ticks_per_frame: app.world().resource::<PerFrame>().max,
     }
 }
