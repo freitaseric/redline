@@ -21,7 +21,7 @@
 - **Assets:** ciclo de versão diferente do código; é processo de build, não código de runtime.
 
 ## Fronteira JS ↔ WASM
-Pequena e unidirecional quando possível: JS inicia o runtime e recebe `ready`, `progress` e `fatal_error`. Nada de chamadas por frame. A telemetria de dirigibilidade (D-24, RL-006) é a exceção controlada: o runtime chama `redlineTelemetry` a 4 Hz, só na feature `telemetry`; o benchmark (`bench`) segue com o seu próprio canal.
+Pequena e unidirecional quando possível: JS inicia o runtime e recebe `ready`, `progress` e `fatal_error`. Nada de chamadas por frame. A telemetria de dirigibilidade (D-24, RL-006) é a exceção controlada: o runtime chama `redlineTelemetry` a 4 Hz, só na feature `telemetry`; o benchmark (`bench`) segue com o seu próprio canal: `redlineBench` uma vez e `redlineBenchProgress` a 1 Hz (RL-010).
 
 ## Layout de código
 Estado atual (RL-006, implementado; um único crate, sem dividir):
