@@ -1,0 +1,77 @@
+---
+id: RL-004
+title: 'Camada web: loader e erros de boot'
+status: ACCEPTED
+objective: Inicialização confiável com estados INITIALIZING/READY/ERROR sinalizados pelo runtime, falhas legíveis e decisão sobre a instrumentação de benchmark no build de produção.
+context: D-03 (WebGL2 único em produção), D-08 e D-11. Falha histórica da RL-002 (pânico depois de init(), fora do try/catch).
+assignee: systems-architect
+reviewer: code-reviewer
+priority: P1
+dependencies:
+- RL-003
+allowed_scope:
+- web/
+- src/
+- docs/
+- Cargo.toml
+- tasks/
+constraints:
+- sem framework de UI
+- sem progresso nem etapa que não possa ser verificada
+- nenhum caminho de falha artificial no build de produção
+- sem dependência nova
+acceptance_criteria:
+- 'RL004-01: loader apresenta estado inicial (navegador real)'
+- 'RL004-02: loader desaparece após inicialização bem-sucedida (Chrome e Safari)'
+- 'RL004-03: ausência de WebGL2 mostra mensagem compreensível (teste reproduzível)'
+- 'RL004-04: falha no carregamento do WASM não deixa loader infinito (teste controlado)'
+- 'RL004-05: falhas detectáveis na inicialização são comunicadas (teste controlado)'
+- 'RL004-06: logs técnicos permitem diagnosticar falhas (console)'
+- 'RL004-07: instrumentação de benchmark avaliada (análise documentada)'
+- 'RL004-08: decisão sobre a instrumentação implementada ou justificada (código e docs)'
+- 'RL004-09: build de produção usa a configuração definida (verificação do artefato)'
+- 'RL004-10: build de benchmark continua funcional, se mantido (teste com ?bench)'
+- 'RL004-11: documentação reflete o comportamento real (revisão documental)'
+verification:
+- forçar cada falha em cópia do build de produção e observar mensagem e console
+- inicialização normal no Chrome 159 e no Safari 27.3
+- conferir no artefato de produção a ausência da instrumentação
+autonomy: review_required
+deliverables:
+- web/ com loader
+- relatório em docs/benchmarks/
+notes: |
+  Branch task/RL-004-web-loader-resilience, criada de ee42f91 (topo aceito da RL-003, que contém a RL-002;
+  main ainda em 05cbbfb, sem RL-002 nem RL-003).
+  Critérios reescritos para RL004-01..11 conforme instrução do responsável humano em 2026-12-17. Saíram do
+  escopo: barra de progresso no download (não verificável com transferência comprimida), clique inicial para
+  foco/áudio (não pedido; sem áudio hoje) e seleção de build (D-03: só WebGL2 em produção).
+  allowed_scope ampliado com Cargo.toml (feature de compilação) e tasks/.
+  Código em d82d5b8: src/web.rs (redlineReady/redlineFail, hook de pânico encadeado, RenderErrorHandler),
+  src/main.rs, Cargo.toml (feature bench), web/index.html (estados, sonda WebGL2, mensagens, aviso de demora),
+  web/build.sh (argumento bench, DIST_DIR), web/test/faults.sh (cópias com falha, só desenvolvimento).
+  Instrumentação: alternativa B (D-22, proposta): produção sem src/bench.rs; ./web/build.sh webgl2 bench.
+  Verificado: cargo fmt --check; clippy -D warnings em nativo (padrão, bench) e wasm32 (webgl2, webgl2+bench,
+  webgpu, webgpu+bench); cargo test --locked (0 testes) e --features bench (2); cargo check; builds de produção e
+  benchmark em dist/rl004/ (artefatos da RL-003 preservados); grep sem redlineBench no artefato de produção;
+  Chrome 159.0.8154.108: inicialização normal, 8 cópias com falha (web/test/faults.sh), perda de contexto após
+  READY, ?bench nos dois builds; Chrome headless com --disable-webgl2 e --disable-3d-apis; build da RL-003 com a mesma falha
+  fica em "Carregando…".
+  Não verificado: Safari 27.3 (RL004-02 parcial, pendente do responsável humano); redlineFail("render"),
+  trap sem pânico e pânico após READY (sem forma reproduzível sem código de falha); frame time e memória
+  produção vs benchmark (abaixo do ruído no teto do vsync).
+  Entregáveis: Cargo.toml, src/main.rs, src/web.rs, src/bench.rs, web/index.html, web/build.sh,
+  web/test/faults.sh, docs/benchmarks/2026-12-17-loader-resiliencia.md (+2 capturas), DECISIONS (D-07, D-08,
+  D-11, D-17, D-22), WEB_PLATFORM, TDD.
+  Revisão independente (code-reviewer, sobre d82d5b8 + ade13f9): ACCEPT com ressalvas, sem bloqueador.
+  Corrigidos: módulo que não roda em navegador antigo deixava o spinner eterno (script clássico de
+  compatibilidade + cópia old-browser); statusMessage inexistente em webglcontextlost; role="alert" e foco em
+  Recarregar no ERROR; perda de contexto final documentada; WEB_PLATFORM (Safari WebGPU, download travado),
+  TDD (build.sh bench/DIST_DIR), relatório (pânico antes do hook, download travado); status VERIFY.
+  Não corrigido: build.sh ignora argumentos extras (trivial). Correções reexecutadas no Chrome 159.
+  Reverificação das correções (code-reviewer): ACCEPT. Ressalvas opcionais não aplicadas: role="alert" é posto
+  depois do texto (aria-live já anuncia) e o aviso "não compatível" não usa role="alert".
+  Safari 27.3 (verificação adicional do responsável humano, após a entrega): backend WebGL2/Gl, adaptador
+  Apple GPU, INITIALIZING -> READY em 1010 ms; avisos de capacidades gráficas opcionais tratados pelo Bevy.
+  Falhas controladas não executadas no Safari. D-22 ACEITA (DECISIONS).
+  Aceita pelo responsável humano em 2026-12-17, após duas revisões independentes do code-reviewer.

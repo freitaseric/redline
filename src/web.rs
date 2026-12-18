@@ -1,25 +1,49 @@
-//! Browser-only code: the runtime's calls into the page.
+//! Browser-only code: the runtime's calls into the page (RL-004 loader contract).
 
 use bevy::prelude::*;
+use bevy::render::error_handler::{RenderError, RenderErrorHandler, RenderErrorPolicy};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_name = redlineReady)]
-    fn redline_ready();
+    fn redline_ready(bench: bool);
+    #[wasm_bindgen(js_name = redlineFail)]
+    fn redline_fail(kind: &str);
+    #[cfg(feature = "bench")]
     #[wasm_bindgen(js_name = redlineBench)]
     fn redline_bench(json: &str);
 }
 
 /// Hands the benchmark summary (JSON) to the page once.
+#[cfg(feature = "bench")]
 pub fn report_bench(json: &str) {
     redline_bench(json);
 }
 
-/// Tells the page once that frames are running (third `Update`, so two were rendered).
+/// Tells the page once that frames are running (third `Update`, so two frames were rendered).
 pub fn report_ready(mut frames: Local<u32>) {
     *frames = frames.saturating_add(1);
     if *frames == 3 {
-        redline_ready();
+        redline_ready(cfg!(feature = "bench"));
     }
+}
+
+/// Wires the failures that never reach JS on their own into `redlineFail`.
+/// Call after `DefaultPlugins`, which install their own panic hook and render error handler.
+pub fn report_failures(app: &mut App) {
+    // The previous hook (console_error_panic_hook) logs the message; the page only gets a category.
+    // With panic = "abort" the hook still runs before the trap.
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        previous(info);
+        redline_fail("panic");
+    }));
+    // Bevy's default handler logs and sends AppExit::error() without panicking: the loop just stops.
+    app.insert_resource(RenderErrorHandler(on_render_error));
+}
+
+fn on_render_error(error: &RenderError, main: &mut World, render: &mut World) -> RenderErrorPolicy {
+    redline_fail("render");
+    (RenderErrorHandler::default().0)(error, main, render)
 }

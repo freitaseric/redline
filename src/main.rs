@@ -1,8 +1,10 @@
-//! RL-002: boot do Bevy com cubo e chão iluminados. RL-003: medição de frame time.
+//! RL-002: boot do Bevy com cubo e chão iluminados. RL-003: medição de frame time (feature `bench`).
+//! RL-004: sinais de pronto e de falha para o loader da página.
 
 use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::prelude::*;
 
+#[cfg(feature = "bench")]
 mod bench;
 #[cfg(target_arch = "wasm32")]
 mod web;
@@ -18,10 +20,14 @@ fn main() {
         }),
         ..default()
     }))
-    .add_systems(Startup, setup)
-    .add_systems(Update, bench::record_frames);
+    .add_systems(Startup, setup);
+    #[cfg(feature = "bench")]
+    app.add_systems(Update, bench::record_frames);
     #[cfg(target_arch = "wasm32")]
-    app.add_systems(Update, web::report_ready);
+    {
+        web::report_failures(&mut app);
+        app.add_systems(Update, web::report_ready);
+    }
     app.run();
 }
 

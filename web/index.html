@@ -21,10 +21,45 @@
         position: fixed;
         inset: 0;
       }
-      #status {
+      /* RL-004 loader: covers the canvas instead of hiding it, so the canvas keeps its size. */
+      #loader {
         position: fixed;
-        top: 8px;
-        left: 8px;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 24px;
+        background: #111;
+        text-align: center;
+      }
+      #loader[hidden] {
+        display: none;
+      }
+      #loader p {
+        margin: 0;
+        max-width: 36em;
+      }
+      #spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid #444;
+        border-top-color: #d33;
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+      }
+      .error #spinner {
+        display: none;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      #loader button {
+        font: inherit;
+        padding: 8px 20px;
       }
       /* ?bench: same CSS size in every browser (RL-003). */
       .bench #stage {
@@ -49,11 +84,74 @@
     </style>
   </head>
   <body>
-    <div id="stage"><canvas id="game"></canvas></div>
-    <div id="status" role="status">Carregando…</div>
+    <div id="stage"><canvas id="game" tabindex="0"></canvas></div>
+    <div id="loader">
+      <div id="spinner" aria-hidden="true"></div>
+      <p id="loader-text" role="status" aria-live="polite">
+        Iniciando o REDLINE…
+      </p>
+      <button id="reload" type="button" hidden>Recarregar</button>
+    </div>
     <pre id="result"></pre>
+    <script>
+      // ES5 on purpose: browsers too old for the module below (no modules, no top-level await)
+      // would fail it with a SyntaxError and keep the spinner forever. "load" fires after it ran.
+      window.addEventListener("load", function () {
+        if (window.redlineLoader) return;
+        console.error("redline loader: module script did not run (unsupported browser)");
+        document.getElementById("loader").className = "error";
+        document.getElementById("loader-text").textContent =
+          "Este navegador não é compatível com o REDLINE. Atualize o navegador ou use outro.";
+      });
+    </script>
     <script type="module">
-      const status = document.getElementById("status");
+      window.redlineLoader = true;
+      // RL-004 loader: INITIALIZING -> READY | ERROR, and READY -> ERROR. The first ERROR is final.
+      // READY comes only from the runtime (redlineReady, see src/web.rs). No LOADING state: the scene
+      // is built in code, there is no separate asset stage to report.
+      const loader = document.getElementById("loader");
+      const loaderText = document.getElementById("loader-text");
+      const reload = document.getElementById("reload");
+      const canvas = document.getElementById("game");
+      reload.addEventListener("click", () => location.reload());
+      const MESSAGES = {
+        "no-webgl2":
+          "Este navegador não oferece WebGL2, necessário para o REDLINE. Atualize o navegador ou use outro.",
+        "webgl2-context":
+          "Não foi possível ativar o WebGL2 neste navegador ou dispositivo. Ele pode estar desativado ou bloqueado para esta placa de vídeo; verifique a aceleração por hardware.",
+        "wasm-load":
+          "Não foi possível baixar ou carregar o jogo. Verifique a conexão e recarregue a página.",
+        panic: "O jogo encontrou um erro inesperado e parou.",
+        trap: "O jogo encontrou um erro interno e parou.",
+        render: "O processamento gráfico falhou e o jogo parou.",
+        "context-lost":
+          "O contexto gráfico foi perdido (por exemplo, por falta de memória de vídeo). Recarregue a página.",
+      };
+      // Only after init() resolved; slow downloads are not a stall.
+      const STALL_MS = 20000;
+      let state = "INITIALIZING";
+      let stallTimer;
+      const log = (...args) => console.info("redline loader:", ...args);
+      log("INITIALIZING");
+      const fail = (kind, detail) => {
+        if (state === "ERROR") return;
+        const was = state;
+        state = "ERROR";
+        clearTimeout(stallTimer);
+        // Technical detail goes to the console only; the page shows a fixed message.
+        console.error(`redline loader: ERROR ${kind} (state was ${was})`, detail ?? "");
+        loaderText.textContent =
+          kind === "panic" && was === "INITIALIZING"
+            ? "O jogo encontrou um erro ao iniciar."
+            : MESSAGES[kind];
+        loader.classList.add("error");
+        loader.hidden = false;
+        reload.hidden = false;
+        loaderText.setAttribute("role", "alert");
+        reload.focus();
+      };
+      // Called by the runtime's panic hook and render error handler (src/web.rs).
+      window.redlineFail = (kind) => fail(kind);
       // RL-003 benchmark: ?bench fixes the canvas size; ?cold also bypasses the HTTP cache for the .wasm.
       const params = new URLSearchParams(location.search);
       const bench = params.has("bench");
@@ -77,21 +175,53 @@
             keep("bevy ERROR", args.slice(0, 1));
           consoleLog.apply(console, args);
         };
-      addEventListener("error", (e) => keep("error", [e.message]));
-      addEventListener("unhandledrejection", (e) =>
-        keep("rejection", [e.reason]),
-      );
-      document
-        .getElementById("game")
-        .addEventListener("webglcontextlost", () => {
-          page.contextLost = true;
-        });
+      // A trap that skipped the panic hook (out of memory, stack overflow) surfaces here.
+      // Other page errors are only logged: they may come from extensions.
+      const isTrap = (error) => error instanceof WebAssembly.RuntimeError;
+      addEventListener("error", (e) => {
+        keep("error", [e.message]);
+        if (isTrap(e.error)) fail("trap", e.error);
+      });
+      addEventListener("unhandledrejection", (e) => {
+        keep("rejection", [e.reason]);
+        if (isTrap(e.reason)) fail("trap", e.reason);
+      });
+      // Final, no webglcontextrestored: wgpu does not rebuild its GL state after a loss.
+      canvas.addEventListener("webglcontextlost", () => {
+        page.contextLost = true;
+        fail("context-lost");
+      });
       let wasm;
-      // Called once by the Rust side. performance.now() counts from navigation start.
-      window.redlineReady = () => {
+      // Called once by the runtime after two rendered frames. performance.now() counts from navigation start.
+      window.redlineReady = (benchCompiled) => {
         page.readyMs = Math.round(performance.now());
-        status.textContent = `Pronto em ${page.readyMs} ms`;
-        console.info(`redline ready: ${page.readyMs} ms`);
+        log(`READY em ${page.readyMs} ms`);
+        if (state !== "INITIALIZING") return;
+        state = "READY";
+        clearTimeout(stallTimer);
+        loader.hidden = true;
+        canvas.focus();
+        if (bench)
+          document.getElementById("result").textContent = benchCompiled
+            ? "Medindo (5 s de aquecimento + 30 s)…"
+            : "Este build não tem a instrumentação de benchmark. Gere com: web/build.sh webgl2 bench";
+      };
+      // Before downloading anything. Passing proves only that a context can be created here,
+      // not that the engine will start: runtime failures still arrive through redlineFail.
+      const probeWebGL2 = () => {
+        if (typeof WebGL2RenderingContext === "undefined") return "no-webgl2";
+        const probe = document.createElement("canvas");
+        let reason = "";
+        probe.addEventListener("webglcontextcreationerror", (e) => {
+          reason = e.statusMessage;
+        });
+        const gl = probe.getContext("webgl2");
+        if (!gl) {
+          console.error("redline loader: getContext('webgl2') returned null", reason);
+          return "webgl2-context";
+        }
+        gl.getExtension("WEBGL_lose_context")?.loseContext();
+        return null;
       };
       // Called once by the Rust side after warm-up and the measurement window.
       window.redlineBench = (json) => {
@@ -118,29 +248,40 @@
         document.getElementById("result").textContent = JSON.stringify(result);
         console.info("redline bench result", JSON.stringify(result));
       };
-      try {
-        if (bench && navigator.gpu) {
-          // Availability only: the page's own adapter, separate from the one wgpu requests.
-          const adapter = await navigator.gpu.requestAdapter();
-          page.navigatorGpuAdapter = adapter
-            ? {
-                vendor: adapter.info?.vendor,
-                architecture: adapter.info?.architecture,
-              }
-            : null;
-        } else if (bench) {
-          page.navigatorGpuAdapter = "navigator.gpu ausente";
+      const unsupported = probeWebGL2();
+      if (unsupported) fail(unsupported);
+      else
+        try {
+          if (bench && navigator.gpu) {
+            // Availability only: the page's own adapter, separate from the one wgpu requests.
+            const adapter = await navigator.gpu.requestAdapter();
+            page.navigatorGpuAdapter = adapter
+              ? {
+                  vendor: adapter.info?.vendor,
+                  architecture: adapter.info?.architecture,
+                }
+              : null;
+          } else if (bench) {
+            page.navigatorGpuAdapter = "navigator.gpu ausente";
+          }
+          const { default: init } = await import("./redline.js");
+          const wasmUrl = new URL("redline_bg.wasm", import.meta.url);
+          if (params.has("cold")) wasmUrl.search = String(Date.now());
+          page.initStartMs = Math.round(performance.now());
+          wasm = await init({ module_or_path: wasmUrl });
+          page.initResolvedMs = Math.round(performance.now());
+          log(`init() resolvido em ${page.initResolvedMs} ms`);
+          if (state === "INITIALIZING")
+            stallTimer = setTimeout(() => {
+              console.warn(`redline loader: sem READY ${STALL_MS} ms após init()`);
+              loaderText.textContent =
+                "A inicialização está demorando mais que o esperado. Aguarde ou recarregue a página.";
+              reload.hidden = false;
+            }, STALL_MS);
+        } catch (error) {
+          // A panic inside init() already reported "panic"; fail() keeps the first cause.
+          fail(isTrap(error) ? "trap" : "wasm-load", error);
         }
-        const { default: init } = await import("./redline.js");
-        const wasmUrl = new URL("redline_bg.wasm", import.meta.url);
-        if (params.has("cold")) wasmUrl.search = String(Date.now());
-        page.initStartMs = Math.round(performance.now());
-        wasm = await init({ module_or_path: wasmUrl });
-        page.initResolvedMs = Math.round(performance.now());
-      } catch (error) {
-        status.textContent = `Falha ao iniciar o jogo: ${error.message ?? error}`;
-        console.error(error);
-      }
     </script>
   </body>
 </html>

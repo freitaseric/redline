@@ -24,7 +24,7 @@ Teste feito: `rustc` → `.wasm` → `wasm-opt` → execução no Node. A etapa 
 
 ## Build web (RL-002)
 
-`./web/build.sh [webgl2|webgpu]` gera `dist/<backend>/` (cargo → `wasm-bindgen --target web` → `wasm-opt -Os`), com `target/<backend>/` próprio, e imprime o SHA-256 dos artefatos. Padrão: `webgl2`. Servir com `python3 -m http.server 8080 --bind 127.0.0.1 -d dist` e abrir `/webgl2/` ou `/webgpu/`. Nativo: `cargo run --locked --release`. O script remapeia os caminhos locais e falha se algum sobrar nos artefatos.
+`./web/build.sh [webgl2|webgpu] [bench]` gera `dist/<backend>/` ou, com `bench`, `dist/<backend>-bench/` (cargo → `wasm-bindgen --target web` → `wasm-opt -Os`), com `target/<variante>/` próprio (`DIST_DIR` e `CARGO_TARGET_DIR` mudam as raízes), e imprime o SHA-256 dos artefatos. Padrão: `webgl2`. Servir com `python3 -m http.server 8080 --bind 127.0.0.1 -d dist` e abrir `/webgl2/` ou `/webgpu/`. Nativo: `cargo run --locked --release`. O script remapeia os caminhos locais e falha se algum sobrar nos artefatos.
 
 Features do Bevy (sem as padrão): `std`, `async_executor`, `bevy_asset`, `bevy_core_pipeline`, `bevy_log`, `bevy_pbr`, `bevy_render`, `bevy_window`, `bevy_winit`, `web`. O backend vem das features do crate (RL-003): `webgl2` (padrão, liga `bevy/webgl2`) ou `webgpu` (`--no-default-features --features webgpu`); um build liga só uma. **Produção: só `webgl2` (D-03 ACEITA).** `webgpu` é experimental e não entra no build de produção; mantê-lo compilável serve para reavaliar a cada upgrade do Bevy. Medições: [boot](benchmarks/2026-12-17-boot-cena-3d.md), [WebGL2 vs WebGPU](benchmarks/2026-12-17-webgl2-vs-webgpu.md).
 
@@ -42,8 +42,8 @@ Ações abstratas (`throttle`, `brake`, `steer`) alimentadas por teclado ou game
 
 FPS, frame time (p50/p95/p99), tempo de física, memória WASM, tempos de boot. Overlay no jogo e exportação para registrar benchmarks.
 
-Existe hoje (RL-003): `src/bench.rs` mede `Time<Real>` (5 s de aquecimento, 30 s de janela) e envia um JSON único à página; `?bench` em `web/index.html` acrescenta tempos de carga, memória linear, erros e adaptador. Provisório: remover ou tornar feature opcional na RL-004.
+Existe hoje (RL-003): `src/bench.rs` mede `Time<Real>` (5 s de aquecimento, 30 s de janela) e envia um JSON único à página; `?bench` em `web/index.html` acrescenta tempos de carga, memória linear, erros e adaptador. Desde a RL-004 a medição só é compilada com a feature `bench` (`./web/build.sh webgl2 bench`; testes com `cargo test --locked --features bench`); o build de produção não a contém (D-22).
 
 ## Testes
 
-Lógica pura em `cargo test` (nativo); boot e comportamento no navegador verificados por tarefa. Automação de navegador: decidir depois do primeiro boot.
+Lógica pura em `cargo test` (nativo); boot e comportamento no navegador verificados por tarefa. Automação de navegador: decidir depois do primeiro boot. Falhas do loader: `web/test/faults.sh` gera cópias do build com uma falha cada, para conferência manual no navegador (RL-004).

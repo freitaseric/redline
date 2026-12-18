@@ -1,4 +1,5 @@
 //! RL-003: frame-time benchmark, reported once after a warm-up and a fixed window.
+//! Compiled only with the `bench` feature (RL-004).
 
 use bevy::prelude::*;
 use bevy::render::renderer::RenderAdapterInfo;
