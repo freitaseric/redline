@@ -1,7 +1,7 @@
 ---
 id: RL-010
 title: Telemetria e protocolo de benchmark
-status: BACKLOG
+status: ACCEPTED
 objective: Medir desempenho de forma reproduzível.
 context: 'D-19 e D-24. Finalidade própria: protocolo, coleta e exportação de benchmarks, só desempenho. A interface é o painel HTML da D-24, com o HTML por variante criado na RL-006; não mistura telemetria de condução com métricas de desempenho.'
 assignee: qa-engineer
@@ -31,3 +31,11 @@ notes: |
   arquitetura de HTML por variante no web/build.sh; a RL-010 usa essa infraestrutura de build e a exportação de
   benchmark; a dependência impede alterações concorrentes em build.sh e nos arquivos HTML entre tarefas
   independentes. O objetivo não muda: protocolo, coleta e exportação de benchmarks, só desempenho.
+  2026-12-18 (implementação, VERIFY): src/bench.rs com relatório por segundo (redlineBenchProgress) sem
+  alterar o JSON da janela; web/bench.html (painel, exportação redline-bench-record/1, validade por cobertura);
+  web/build.sh injeta painéis por variante, carimba o commit e barra o painel fora de bench; protocolo em
+  docs/PERFORMANCE_BUDGET.md; relatório docs/benchmarks/2026-12-18-protocolo-benchmark.md com registro Chrome 159
+  (válido, perturbado pela automação) e custos. Pendente: registro no Safari (humano). D-19 segue aberta.
+  2026-12-18: RL-010 ACEITA pelo responsável humano, após a revisão do code-reviewer (achados corrigidos em 376ae4e),
+  sem o registro no Safari 27.3 nem um registro no Chrome conduzido por humano (pendências aceitas, não executadas).
+  D-19 segue aberta.

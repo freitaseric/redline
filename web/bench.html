@@ -1,0 +1,108 @@
+<!-- RL-010: benchmark panel (performance only, separate from the driving panel). Only web/build.sh
+     injects this, for the bench variants; it stamps the commit into @commit@. -->
+<style>
+  #bench-panel {
+    position: fixed; top: 8px; right: 8px; z-index: 5; padding: 8px 10px;
+    font: 12px/1.35 ui-monospace, Menlo, monospace; color: #e6e6e6;
+    background: rgba(0, 0, 0, 0.65); border-radius: 6px;
+  }
+  #bench-live { margin: 0 0 6px; white-space: pre; }
+</style>
+<div id="bench-panel">
+  <pre id="bench-live" aria-live="off">benchmark: aguardando o runtime…</pre>
+  <button id="bench-export" type="button">Exportar registro</button>
+</div>
+<script>
+  (() => {
+    const BUILD = "@commit@";
+    const live = document.getElementById("bench-live");
+    // One compact row per second, so a 30 min session stays small (~1800 rows).
+    const COLUMNS = ["t_s", "frames", "avg_fps", "p50_ms", "p95_ms", "p99_ms", "max_ms",
+      "physics_frame_p95_ms", "physics_frame_max_ms", "wasm_memory_bytes", "cost_ms"];
+    const rows = [];
+    // Cost of this panel: JSON.parse + row + text update, per call (performance.now resolution applies).
+    const cost = { updates: 0, total_ms: 0, max_ms: 0 };
+    const f = (v, d = 1) => Number(v).toFixed(d);
+    // Share of the window covered by frame time. A stall (occluded window, paused tab) stops frames
+    // without setting document.hidden; the frame that ends it falls outside the window, so the summary
+    // alone looks clean. Below 95% the run is invalid.
+    const coverage = (w) => (w.avg_fps ? w.frames / w.avg_fps / w.window_s : 0);
+    // Same rule for the panel and the export: visible tab, no page errors, frames cover >= 95%.
+    const isValid = (w) => !w.hidden && w.errors.length === 0 && coverage(w) >= 0.95;
+    // Called by the runtime once per second (src/bench.rs) with the stats of the last second.
+    window.redlineBenchProgress = (json) => {
+      const t0 = performance.now();
+      const p = JSON.parse(json);
+      rows.push(COLUMNS.map((c) => p[c]));
+      const w = window.redlineResult;
+      live.textContent =
+        `benchmark · build ${BUILD} · ${p.t_s} s\n` +
+        `FPS ${f(p.avg_fps)}   quadro p50 ${f(p.p50_ms)}  p95 ${f(p.p95_ms)}  p99 ${f(p.p99_ms)}  máx ${f(p.max_ms)} ms\n` +
+        `física/quadro p95 ${f(p.physics_frame_p95_ms, 2)}  máx ${f(p.physics_frame_max_ms, 2)} ms\n` +
+        `memória WASM ${f(p.wasm_memory_bytes / 1048576)} MiB\n` +
+        (w ? `janela ${w.window_s} s: p95 ${f(w.p95_ms)}  p99 ${f(w.p99_ms)} ms, ${w.frames} quadros` +
+             (isValid(w) ? "" : `, INVÁLIDA (cobre ${f(coverage(w) * 100, 0)}%, ${w.errors.length} erros${w.hidden ? ", aba oculta" : ""})`)
+           : `janela de ${location.search.includes("bench") ? "5 s + 30 s: medindo…" : "30 s: abra com ?bench"}`) +
+        `\npainel ${f(cost.updates ? cost.total_ms / cost.updates : 0, 3)} ms/atualização`;
+      const dt = performance.now() - t0;
+      cost.updates++;
+      cost.total_ms += dt;
+      cost.max_ms = Math.max(cost.max_ms, dt);
+    };
+    // The mandatory record of docs/PERFORMANCE_BUDGET.md. Fields listed in `manual` cannot be read
+    // reliably by the page (frozen user agents, local server, repetitions) and are filled in by hand.
+    window.redlineBenchRecord = () => {
+      const w = window.redlineResult ?? null;
+      const q = new URLSearchParams(location.search);
+      return {
+        format: "redline-bench-record/1",
+        exported_at: new Date().toISOString(),
+        build: { commit: BUILD, profile: "release", variant: location.pathname },
+        environment: { origin: location.origin, query: location.search, cache: q.has("cold") ? "cold (?cold)" : null, server: null },
+        browser: { user_agent: navigator.userAgent, brands: navigator.userAgentData?.brands ?? null, version: null },
+        os: { platform: navigator.userAgentData?.platform ?? navigator.platform, version: null },
+        hardware: {
+          adapter: w && { name: w.adapter, driver: w.driver, driver_info: w.driver_info, device_type: w.device_type },
+          logical_cores: navigator.hardwareConcurrency ?? null,
+          device_memory_gb: navigator.deviceMemory ?? null,
+          model: null,
+        },
+        graphics: {
+          backend: w?.backend ?? null, api: w?.api ?? null,
+          canvas: `${document.getElementById("game").width}x${document.getElementById("game").height}`,
+          css_viewport: `${innerWidth}x${innerHeight}`, dpr: devicePixelRatio,
+          quality: "default (no quality levels yet, D-21)",
+        },
+        scenario: q.get("scenario"),
+        method: {
+          tool: "src/bench.rs (feature bench) + web/bench.html",
+          warmup_s: w?.warmup_s ?? 5, window_s: w?.window_s ?? 30, progress_interval_s: 1,
+          duration_s: rows.length ? rows[rows.length - 1][0] : 0,
+          repetitions: null,
+        },
+        result: {
+          window: w,
+          window_coverage: w && coverage(w),
+          valid: !!w && isValid(w),
+          progress_columns: COLUMNS,
+          progress: rows,
+        },
+        collection_cost: { panel: cost },
+        manual: ["environment.server", "browser.version", "os.version", "hardware.model", "method.repetitions"]
+          .concat(q.has("scenario") ? [] : ["scenario"]).concat(q.has("cold") ? [] : ["environment.cache"]),
+      };
+    };
+    document.getElementById("bench-export").addEventListener("click", () => {
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(window.redlineBenchRecord(), null, 2)], { type: "application/json" }),
+      );
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `redline-bench-${BUILD}-${new Date().toISOString().slice(0, 19).replace(/:/g, "")}.json`;
+      a.click();
+      // Safari cancels the download if the URL is revoked right away.
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      document.getElementById("game").focus();
+    });
+  })();
+</script>

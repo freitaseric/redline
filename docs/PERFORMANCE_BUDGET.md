@@ -31,3 +31,13 @@ Salvar em `docs/benchmarks/AAAA-MM-DD-cenario.md`:
 - Cenário testado
 - Resultado
 - Método de medição (ferramenta, duração, repetições)
+
+## Protocolo de benchmark (RL-010)
+1. Commitar o código e gerar `./web/build.sh webgl2 bench` (o script carimba o commit no painel, com `-dirty` se houver mudança não commitada).
+2. Servir `dist/` em servidor local (`python3 -m http.server 8080 -d dist`) e abrir `http://localhost:8080/webgl2-bench/?bench&scenario=<nome>` (acrescentar `&cold` para cache frio).
+3. Manter a aba em primeiro plano e a janela visível durante os 5 s de aquecimento e os 30 s da janela; conduzir ou não conforme o cenário. `hidden: false` não basta: com a janela encoberta o Chrome parou de desenhar por ~30 s sem marcar a aba como oculta. O registro só vale com `result.valid: true` (aba visível, sem erros e quadros cobrindo ≥ 95% da janela; o painel aplica a mesma regra e marca "INVÁLIDA"). Na linha por segundo, um salto em `t_s` mostra a parada.
+4. O painel no canto superior direito mostra, a cada segundo, FPS, quadro p50/p95/p99/máx, física por quadro e memória linear do WASM; ao fim da janela, o resumo de 30 s (mesmo JSON da RL-003 a RL-005).
+5. "Exportar registro" baixa um JSON (`redline-bench-record/1`) com os campos do registro obrigatório, o resumo da janela e uma linha por segundo; `window.redlineBenchRecord()` devolve o mesmo objeto. Campos listados em `manual` (versão do navegador e do SO, modelo do hardware, servidor, repetições) a página não lê com segurança e são preenchidos à mão no `.md`.
+6. Salvar o `.md` (e o JSON, se útil) em `docs/benchmarks/`.
+
+Correspondência: ambiente → `build.profile`, `environment`; navegador → `browser`; SO → `os`; hardware → `hardware`; configuração gráfica → `graphics`; versão do build → `build.commit`; cenário → `scenario`; resultado → `result`; método → `method`. O custo do painel e da coleta vai em `collection_cost` e `cost_ms`.
