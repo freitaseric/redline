@@ -1,0 +1,56 @@
+---
+id: RL-003
+title: Comparar WebGL2 e WebGPU
+status: ACCEPTED
+objective: Decidir a estratégia de backend gráfico.
+context: 'D-03: em Bevy 0.20.1 o backend é escolhido no build (E2).'
+assignee: graphics-engineer
+reviewer: code-reviewer
+priority: P0
+dependencies:
+- RL-002
+allowed_scope:
+- Cargo.toml
+- src/
+- web/
+- docs/
+constraints: []
+acceptance_criteria:
+- build de cada backend gerado
+- tamanho, FPS, frame time e diferenças visuais medidos por navegador
+- D-03 com recomendação
+verification:
+- rodar os dois builds na mesma cena e hardware
+autonomy: review_required
+deliverables:
+- relatório em docs/benchmarks/
+- D-03 atualizado
+notes: |
+  Branch task/RL-003-webgl2-vs-webgpu, criada a partir de a66485d (RL-002 aceita; main ainda sem a RL-002).
+  Plano: features de crate webgl2 (padrão) e webgpu (--no-default-features), um backend por build;
+  web/build.sh <backend> grava em dist/<backend>/ com target/<backend>/ próprio; src/bench.rs mede Time<Real>
+  (5 s de aquecimento, 30 s de janela, p50/p95/p99) e envia JSON com AdapterInfo à página; web/index.html em
+  ?bench fixa o canvas em 1280x720 CSS e coleta boot, cache, memória linear, erros e perda de contexto;
+  3 execuções por navegador x backend x cache (frio/quente); Safari executado pelo responsável humano.
+  Desbloqueada pelo responsável humano em 2026-12-17: termcolor 1.4.1 (Unlicense OR MIT) e Cargo.lock autorizados;
+  metodologia 1 frio + 3 quentes por navegador x backend. termcolor não é compilado em nenhum build (cargo tree).
+  Código em eb9237a. Chrome 159: 8 execuções, sem erros; relatório docs/benchmarks/2026-12-17-webgl2-vs-webgpu.md.
+  Safari 27.3 (responsável humano): WebGL2 ok (frio + 1 quente; n=1 quente em vez de 3); WebGPU falha
+  (Fragment module is invalid, Bevy encerra) com adaptador presente.
+  Entregáveis: Cargo.toml, Cargo.lock, src/bench.rs, src/main.rs, src/web.rs, web/build.sh, web/index.html,
+  docs/benchmarks/2026-12-17-webgl2-vs-webgpu.md (+2 capturas), DECISIONS (D-03, D-07, D-21, E6-E10),
+  WEB_PLATFORM, TDD, PERFORMANCE_BUDGET.
+  Verificado: cargo test --locked (2), clippy -D warnings (nativo, wasm webgl2, wasm webgpu), fmt, build dos dois
+  backends, verificação de caminhos locais, Chrome 159 e Safari 27.3.
+  Não verificado: qual shader o Safari rejeita, causa da sombra divergente e dos +17 MB, desempenho em cena
+  representativa, outros navegadores. README cita dist/ na raiz (fora do allowed_scope; agora dist/<backend>/).
+  Revisão independente (code-reviewer): aprovar com ressalvas; corrigido o rodapé/console fora do ?bench e a
+  sonda de adaptador (web/index.html, conferido no Chrome); ressalvas baixas restantes no relatório e nesta nota
+  (JSON via {:?}, shasum ausente em Linux, dist/index.html antigo na raiz). Correção não revisada.
+  D-03 ACEITA pelo Product Owner em 2026-12-17 (WebGL2 único em produção; WebGPU experimental); registrada em
+  DECISIONS, WEB_PLATFORM, TDD e no relatório (063e53b), com as limitações preservadas.
+  2ª revisão independente (f5f30e6 + consistência D-03): aprovar com ressalvas. Corrigidos: tabela de hashes do
+  relatório, nota sobre toJSON, contagem do Safari em WEB_PLATFORM. Ressalvas registradas: mensagem de f5f30e6 não
+  cita os docs nem a medição extra de 5734 ms; DECISIONS resume as limitações e remete ao relatório.
+  f5f30e6 conferido no Chrome 159 (DPR 1, só funcional): sem ?bench nada aparece nem é interceptado; ?bench funciona.
+  Aceita pelo responsável humano em 2026-12-17, após duas revisões independentes do code-reviewer.

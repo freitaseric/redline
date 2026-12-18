@@ -1,34 +1,146 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>REDLINE</title>
-  <link rel="icon" href="data:,">
-  <style>
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #111; color: #eee; font: 16px system-ui, sans-serif; }
-    #stage { position: fixed; inset: 0; }
-    #status { position: fixed; top: 8px; left: 8px; }
-  </style>
-</head>
-<body>
-  <div id="stage"><canvas id="game"></canvas></div>
-  <div id="status" role="status">Carregando…</div>
-  <script type="module">
-    const status = document.getElementById("status");
-    // Called once by the Rust side. performance.now() counts from navigation start.
-    window.redlineReady = () => {
-      const ms = Math.round(performance.now());
-      status.textContent = `Pronto em ${ms} ms`;
-      console.info(`redline ready: ${ms} ms`);
-    };
-    try {
-      const { default: init } = await import("./redline.js");
-      await init();
-    } catch (error) {
-      status.textContent = `Falha ao iniciar o jogo: ${error.message ?? error}`;
-      console.error(error);
-    }
-  </script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>REDLINE</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #111;
+        color: #eee;
+        font:
+          16px system-ui,
+          sans-serif;
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+      }
+      #status {
+        position: fixed;
+        top: 8px;
+        left: 8px;
+      }
+      /* ?bench: same CSS size in every browser (RL-003). */
+      .bench #stage {
+        inset: auto;
+        top: 0;
+        left: 0;
+        width: 1280px;
+        height: 720px;
+      }
+      #result {
+        position: fixed;
+        bottom: 8px;
+        left: 8px;
+        right: 8px;
+        margin: 0;
+        white-space: pre-wrap;
+        font:
+          12px ui-monospace,
+          monospace;
+        user-select: all;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"><canvas id="game"></canvas></div>
+    <div id="status" role="status">Carregando…</div>
+    <pre id="result"></pre>
+    <script type="module">
+      const status = document.getElementById("status");
+      // RL-003 benchmark: ?bench fixes the canvas size; ?cold also bypasses the HTTP cache for the .wasm.
+      const params = new URLSearchParams(location.search);
+      const bench = params.has("bench");
+      if (bench) document.documentElement.classList.add("bench");
+      const page = { errors: [], contextLost: false };
+      const keep = (kind, args) => {
+        if (page.errors.length < 20)
+          page.errors.push(`${kind}: ${[...args].join(" ").slice(0, 300)}`);
+      };
+      const consoleError = console.error;
+      if (bench)
+        console.error = (...args) => {
+          keep("console.error", args);
+          consoleError.apply(console, args);
+        };
+      // Bevy logs every level through console.log with a "%cLEVEL" prefix.
+      const consoleLog = console.log;
+      if (bench)
+        console.log = (...args) => {
+          if (String(args[0]).startsWith("%cERROR"))
+            keep("bevy ERROR", args.slice(0, 1));
+          consoleLog.apply(console, args);
+        };
+      addEventListener("error", (e) => keep("error", [e.message]));
+      addEventListener("unhandledrejection", (e) =>
+        keep("rejection", [e.reason]),
+      );
+      document
+        .getElementById("game")
+        .addEventListener("webglcontextlost", () => {
+          page.contextLost = true;
+        });
+      let wasm;
+      // Called once by the Rust side. performance.now() counts from navigation start.
+      window.redlineReady = () => {
+        page.readyMs = Math.round(performance.now());
+        status.textContent = `Pronto em ${page.readyMs} ms`;
+        console.info(`redline ready: ${page.readyMs} ms`);
+      };
+      // Called once by the Rust side after warm-up and the measurement window.
+      window.redlineBench = (json) => {
+        if (!bench) return;
+        const wasmEntry = performance
+          .getEntriesByType("resource")
+          .find((r) => r.name.includes("redline_bg.wasm"));
+        const canvas = document.getElementById("game");
+        const result = {
+          ...JSON.parse(json),
+          ...page,
+          cold: params.has("cold"),
+          wasmTransferBytes: wasmEntry?.transferSize,
+          wasmResponseEndMs: wasmEntry && Math.round(wasmEntry.responseEnd),
+          wasmLinearMemoryBytes: wasm?.memory?.buffer.byteLength,
+          jsHeapUsedBytes: performance.memory?.usedJSHeapSize,
+          dpr: devicePixelRatio,
+          canvas: `${canvas.width}x${canvas.height}`,
+          cssViewport: `${innerWidth}x${innerHeight}`,
+          hidden: document.hidden,
+          userAgent: navigator.userAgent,
+        };
+        window.redlineResult = result;
+        document.getElementById("result").textContent = JSON.stringify(result);
+        console.info("redline bench result", JSON.stringify(result));
+      };
+      try {
+        if (bench && navigator.gpu) {
+          // Availability only: the page's own adapter, separate from the one wgpu requests.
+          const adapter = await navigator.gpu.requestAdapter();
+          page.navigatorGpuAdapter = adapter
+            ? {
+                vendor: adapter.info?.vendor,
+                architecture: adapter.info?.architecture,
+              }
+            : null;
+        } else if (bench) {
+          page.navigatorGpuAdapter = "navigator.gpu ausente";
+        }
+        const { default: init } = await import("./redline.js");
+        const wasmUrl = new URL("redline_bg.wasm", import.meta.url);
+        if (params.has("cold")) wasmUrl.search = String(Date.now());
+        page.initStartMs = Math.round(performance.now());
+        wasm = await init({ module_or_path: wasmUrl });
+        page.initResolvedMs = Math.round(performance.now());
+      } catch (error) {
+        status.textContent = `Falha ao iniciar o jogo: ${error.message ?? error}`;
+        console.error(error);
+      }
+    </script>
+  </body>
 </html>

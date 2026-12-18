@@ -1,8 +1,9 @@
-//! RL-002: boot do Bevy com cubo e chão iluminados.
+//! RL-002: boot do Bevy com cubo e chão iluminados. RL-003: medição de frame time.
 
 use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::prelude::*;
 
+mod bench;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
@@ -17,7 +18,8 @@ fn main() {
         }),
         ..default()
     }))
-    .add_systems(Startup, setup);
+    .add_systems(Startup, setup)
+    .add_systems(Update, bench::record_frames);
     #[cfg(target_arch = "wasm32")]
     app.add_systems(Update, web::report_ready);
     app.run();

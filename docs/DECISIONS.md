@@ -12,12 +12,18 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 - E4: `bevy_rapier3d 0.37.0` tem `RayCastVehicleController`; `rapier3d 0.36.1` tem `DynamicRayCastVehicleController` (docs.rs).
 - E5: `avian3d 0.8.0` declara `bevy ^0.20` (crates.io).
 
+## Evidência medida na RL-003 (2026-12-17, Chrome 159 e Safari 27.3, Apple M5)
+- E6: E2 confirmado no código instalado (`bevy_render-0.20.1/src/settings.rs:72-82`): backend escolhido na compilação; features de crate `webgl2` (padrão) e `webgpu`.
+- E7: os dois builds rodam a cena no Chrome sem erros; frame time igual, no teto do vsync (p50 16,6–16,7 ms, p95 17,7–18,0 ms).
+- E8: WebGPU: `.wasm` Brotli 2.680.362 vs 3.220.676 bytes (−16,8%); memória linear 43,5 vs 26,6 MB; sombra com borda dura vs suave; sem nome de adaptador.
+- E9: no WebGL2 o Bevy desativa OIT, BackgroundMotionVectors, SSAO e Atmosphere; no WebGPU todos carregam. [Relatório](benchmarks/2026-12-17-webgl2-vs-webgpu.md)
+- E10: Safari 27.3 padrão: WebGL2 roda (p50 17 ms, p95 18 ms, sem erros); WebGPU obtém adaptador mas o Bevy encerra com `Fragment module is invalid` (validação do shader), tela preta. `navigator.gpu` presente não garante que o build WebGPU funcione.
+
 ## Abertas
 | ID | Hipótese / pergunta | Evidência necessária | Risco | Critério de decisão | Tarefa |
 |----|---------------------|----------------------|-------|---------------------|--------|
 | D-01 | Bevy é adequado para web | cena 3D em Chrome e Safari; tamanho e boot | bundle grande, lacunas web | dentro do orçamento ou plano de redução | RL-002 |
 | D-02 | Rapier é a física | build WASM funcional (E1) | versões Bevy/Rapier divergirem em upgrades | compila e simula estável; senão avaliar avian3d (E5; controlador de veículo não verificado) | RL-005 |
-| D-03 | WebGPU preferido, WebGL2 fallback: dois builds, ou só WebGL2? | tamanho, FPS e visual de cada build (E2, E3) | dobro de build/teste; divergência visual | dois builds só se WebGPU trouxer ganho medido ou necessário | RL-003 |
 | D-04 | Thread única basta | frame time e áudio medidos | física + render estourarem o frame | threads só com ganho medido; exigem COOP/COEP | RL-012 |
 | D-05 | Controlador raycast do Rapier atende | rodas e suspensão dirigíveis (E4) | dirigibilidade fraca | se não der para ajustar aderência/suspensão, controlador próprio | RL-006 |
 | D-06 | Passo fixo (60 Hz ou mais) com renderização independente | teste com CPU limitada e aba oculta | instabilidade, "spiral of death" | sem explosões nem saltos após retorno | RL-005 |
@@ -35,14 +41,19 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 | D-18 | Determinismo (`enhanced-determinism`) é necessário | requisitos de replay/ghost | custo de desempenho | só ativar com requisito | M2 |
 | D-19 | Hardware de referência | escolha do dono do produto | orçamento sem sentido | GPU integrada intermediária como piso proposto | RL-010 |
 | D-20 | Git LFS para assets binários | tamanho dos primeiros assets | repositório inchado | decidir antes do primeiro binário grande | M2 |
-| D-21 | Níveis de qualidade gráfica escalável e limites de shaders por backend (WebGL2 não tem compute) | mesma cena nos dois backends, com e sem sombras/pós-processamento | visual divergente; efeitos só-WebGPU | cada nível dentro do frame budget e com fallback WebGL2 | RL-003 |
+| D-21 | Níveis de qualidade gráfica escalável e limites de shaders por backend (WebGL2 não tem compute) | mesma cena nos dois backends, com e sem sombras/pós-processamento | visual divergente; efeitos só-WebGPU | cada nível dentro do frame budget e com fallback WebGL2 | RL-003 (parcial: E9; níveis de qualidade não testados, exigem cena representativa; proposta: tarefa própria) |
 
 ## Em validação (RL-002 aceita; evidência ainda parcial)
 | ID | Situação | Evidência |
 |----|----------|-----------|
 | D-01 | VALIDANDO | cena 3D no Chrome 159 (WebGL2) e no Safari 27.3 (informado pelo responsável humano; backend não registrado). Medições do build anterior ao remapeamento de caminhos: `.wasm` 3,2 MB (Brotli 11); boot 7,6 s na primeira carga em servidor local (meta a 50 Mbps não medida). [Registro](benchmarks/2026-12-17-boot-cena-3d.md) |
-| D-07 | VALIDANDO | `web/build.sh` (`cargo` + `wasm-bindgen` + `wasm-opt`), sem Trunk. Dois backends e SW ainda não testados |
+| D-07 | VALIDANDO | `web/build.sh [webgl2\|webgpu]` (`cargo` + `wasm-bindgen` + `wasm-opt`), sem Trunk; dois backends em `dist/<backend>/` (RL-003). SW ainda não testado |
 | D-17 | VALIDANDO | mesmo código compila e roda nativo (Metal) e WASM; dois `cfg(target_arch = "wasm32")` em `src/main.rs` (módulo `web` e sistema `report_ready`), código web em `src/web.rs` |
+
+## Aceitas
+| ID | Decisão | Evidência | Aprovação |
+|----|---------|-----------|-----------|
+| D-03 | **ACEITA.** WebGL2 é o backend gráfico único de produção. WebGPU fica como tecnologia experimental, fora do build de produção (compilável com `./web/build.sh webgpu`). Adotar WebGPU no futuro exige compatibilidade comprovada no Chrome e no Safari e justificativa técnica baseada em benchmarks representativos. | E6–E10 (RL-003): sem ganho de desempenho medido (os dois no teto do vsync); WebGPU −16,8% de `.wasm` em Brotli, +17 MB de memória linear, sombra divergente, e falha no Safari 27.3 (`Fragment module is invalid`) mesmo com adaptador presente. Limitações preservadas no relatório: cena trivial, um único hardware (Apple M5), cache frio em servidor local, cache de shaders não controlado, FPS limitado pelo vsync, só memória linear medida, n=1 com cache frio por combinação, **Safari WebGL2 com só 1 execução com cache quente** (o protocolo previa 3) e Safari WebGPU sem execução válida. [Relatório](benchmarks/2026-12-17-webgl2-vs-webgpu.md) | Product Owner, 2026-12-17 |
 
 ## Riscos Web-first/PWA
 | Risco | Mitigação |
