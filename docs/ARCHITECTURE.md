@@ -37,7 +37,7 @@ src/
   track.rs                     # pista de testes em primitivas
   camera.rs                    # câmera de acompanhamento (fase 2)
   telemetry.rs                 # feature telemetry (fase 2, D-24)
-  bench.rs                     # feature bench: só desempenho
+  bench.rs                     # feature bench: só desempenho (até a fase 2 ainda mantém o registro do veículo)
   web.rs                       # chamadas do runtime para a página
 web/         # index.html por variante (produção, bench, telemetry, telemetry + bench), loader, manifest, service worker
 assets/      # só approved/ vai para o build

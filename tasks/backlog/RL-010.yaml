@@ -12,6 +12,7 @@ dependencies:
 - RL-006
 allowed_scope:
 - src/
+- web/
 - docs/
 constraints: []
 acceptance_criteria:
