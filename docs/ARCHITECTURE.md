@@ -24,9 +24,7 @@
 Pequena e unidirecional quando possível: JS inicia o runtime e recebe `ready`, `progress` e `fatal_error`. Nada de chamadas por frame. A telemetria de dirigibilidade (D-24, RL-006) é a exceção controlada: o runtime chama `redlineTelemetry` a 4 Hz, só na feature `telemetry`; o benchmark (`bench`) segue com o seu próprio canal.
 
 ## Layout de código
-Estado atual (RL-005): um crate, `src/` com `main.rs`, `physics.rs`, `web.rs` e `bench.rs` (feature `bench`).
-
-Planejado na RL-006 (aprovado, não implementado; um único crate, sem dividir):
+Estado atual (RL-006, implementado; um único crate, sem dividir):
 ```
 Cargo.toml   # um crate
 src/
@@ -35,11 +33,12 @@ src/
   vehicle.rs                   # parâmetros, dinâmica, máquina de marcha, resistência
   input.rs                     # teclado e foco
   track.rs                     # pista de testes em primitivas
-  camera.rs                    # câmera de acompanhamento (fase 2)
-  telemetry.rs                 # feature telemetry (fase 2, D-24)
-  bench.rs                     # feature bench: só desempenho (até a fase 2 ainda mantém o registro do veículo)
+  testkit.rs, experiments.rs   # só em testes: harness headless e experimentos E1 a E8
+  camera.rs                    # câmera de acompanhamento, um passo por tick fixo
+  telemetry.rs                 # feature telemetry (D-24), 4 Hz
+  bench.rs                     # feature bench: só desempenho (o registro do veículo foi para a telemetria)
   web.rs                       # chamadas do runtime para a página
-web/         # index.html por variante (produção, bench, telemetry, telemetry + bench), loader, manifest, service worker
+web/         # index.html (loader) e telemetry.html (painel, injetado só nas variantes telemetry por web/build.sh); manifest e service worker virão depois
 assets/      # só approved/ vai para o build
 ```
 A divisão em módulos é de organização; não cria camada de abstração sobre a engine.

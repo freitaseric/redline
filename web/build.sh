@@ -1,13 +1,14 @@
 #!/bin/sh
 # Builds one backend of the web version into dist/<backend>/ (RL-003: one backend per build).
-# Usage: web/build.sh [webgl2|webgpu] [bench]. Serve with: python3 -m http.server 8080 -d dist
+# Usage: web/build.sh [webgl2|webgpu] [bench] [telemetry]. Serve with: python3 -m http.server 8080 -d dist
 # Production is webgl2 without bench (D-03, RL-004). "bench" compiles the frame-time measurement
 # (feature bench, src/bench.rs) into dist/<backend>-bench/; open that build with ?bench.
+# "telemetry" (RL-006, D-24) adds the driving panel: dist/<backend>-telemetry/, and with both -telemetry-bench/.
 # DIST_DIR (default dist) changes the output root.
 set -eu
 cd "$(dirname "$0")/.."
 
-usage="usage: $0 [webgl2|webgpu] [bench]"
+usage="usage: $0 [webgl2|webgpu] [bench] [telemetry]"
 backend=${1:-webgl2}
 case $backend in
     webgl2) features= ;;
@@ -15,11 +16,19 @@ case $backend in
     *) echo "$usage" >&2; exit 2 ;;
 esac
 variant=$backend
-case ${2:-} in
-    "") ;;
-    bench) features="$features --features bench"; variant=$backend-bench ;;
-    *) echo "$usage" >&2; exit 2 ;;
-esac
+# Extras in a fixed order (telemetry, then bench) so the directory name does not depend on the arguments.
+want_bench=0
+want_telemetry=0
+if [ $# -gt 0 ]; then shift; fi
+for extra; do
+    case $extra in
+        bench) want_bench=1 ;;
+        telemetry) want_telemetry=1 ;;
+        *) echo "$usage" >&2; exit 2 ;;
+    esac
+done
+if [ $want_telemetry = 1 ]; then features="$features --features telemetry"; variant=$variant-telemetry; fi
+if [ $want_bench = 1 ]; then features="$features --features bench"; variant=$variant-bench; fi
 out=${DIST_DIR:-dist}/$variant
 
 # Keep this machine's absolute paths out of the artifacts. When several prefixes match,
@@ -67,7 +76,23 @@ wasm-opt -Os \
     --enable-nontrapping-float-to-int --enable-reference-types --enable-sign-ext \
     "$out/redline_bg.wasm" -o "$out/redline_bg.wasm"
 wc -c "$out/redline_bg.wasm"
-cp web/index.html "$out/"
+# The page is the same for every variant except the telemetry panel (D-24, D-22): production gets
+# the marker removed, so it carries no panel, no activation code and no redlineTelemetry.
+if [ $want_telemetry = 1 ]; then
+    [ -f web/telemetry.html ] || { echo "error: web/telemetry.html is missing" >&2; rm -rf "$out"; exit 1; }
+    awk '/<!--@extras-->/ { while ((getline line < "web/telemetry.html") > 0) print line; next } { print }' web/index.html > "$out/index.html"
+else
+    grep -v '<!--@extras-->' web/index.html > "$out/index.html"
+fi
+if [ $want_telemetry = 0 ]; then
+    status=0
+    grep -rqi "telemetry" "$out" || status=$?
+    if [ "$status" -ne 1 ]; then
+        echo "error: telemetry symbols found in the non-telemetry build $out/, or the check failed" >&2
+        rm -rf "$out"
+        exit 1
+    fi
+fi
 
 # Check the artifacts themselves: the flags above do not cover strings taken from env!().
 for map; do

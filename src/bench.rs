@@ -1,12 +1,14 @@
 //! RL-003: frame-time benchmark, reported once after a warm-up and a fixed window.
 //! RL-005: physics time per fixed step and per frame in the same window.
-//! Compiled only with the `bench` feature (RL-004).
+//! Compiled only with the `bench` feature (RL-004). Performance only: the vehicle-state log that lived
+//! here moved to the `telemetry` feature (RL-006 phase 2), which can change comparisons with the
+//! frame times of RL-003, RL-004 and RL-005.
 
-use crate::physics::{Chassis, PHYSICS_HZ};
+use crate::physics::PHYSICS_HZ;
 use bevy::platform::time::Instant;
 use bevy::prelude::*;
 use bevy::render::renderer::RenderAdapterInfo;
-use bevy_rapier3d::prelude::{PhysicsSet, RayCastVehicleController};
+use bevy_rapier3d::prelude::PhysicsSet;
 use std::time::Duration;
 
 const WARMUP: Duration = Duration::from_secs(5);
@@ -57,7 +59,7 @@ pub fn add(app: &mut App) {
                 physics_end.after(PhysicsSet::Writeback),
             ),
         )
-        .add_systems(Update, (log_vehicle, record_frames).chain());
+        .add_systems(Update, record_frames);
 }
 
 /// Wall-clock time of Rapier's three sets (sync, step, writeback) in the fixed steps of one frame.
@@ -109,42 +111,6 @@ fn record_frames(
     // The fixed steps of this frame ran before Update; their times belong to this frame.
     record(&time, adapter, &clock.steps_ms, rec);
     clock.steps_ms.clear();
-}
-
-/// RL-005 browser check: once per second, the chassis state and the fixed steps per frame.
-fn log_vehicle(
-    time: Res<Time<Real>>,
-    clock: Res<PhysicsClock>,
-    chassis: Single<(&Transform, &RayCastVehicleController), With<Chassis>>,
-    mut last: Local<(Duration, usize, usize)>,
-) {
-    let (since, steps, max_steps) = &mut *last;
-    *steps += clock.steps_ms.len();
-    *max_steps = (*max_steps).max(clock.steps_ms.len());
-    let now = time.elapsed();
-    if now < *since + Duration::from_secs(1) {
-        return;
-    }
-    let (t, vehicle) = *chassis;
-    let contacts = vehicle
-        .wheels
-        .iter()
-        .filter(|w| w.state.is_in_contact)
-        .count();
-    let yaw = t.rotation.to_euler(EulerRot::YXZ).0.to_degrees();
-    info!(
-        "redline vehicle: t={:.1}s speed={:.2}m/s x={:.2} y={:.3} z={:.2} yaw={:.1}deg contacts={} steps={} max_steps_per_frame={}",
-        now.as_secs_f32(),
-        vehicle.current_vehicle_speed,
-        t.translation.x,
-        t.translation.y,
-        t.translation.z,
-        yaw,
-        contacts,
-        steps,
-        max_steps
-    );
-    *last = (now, 0, 0);
 }
 
 fn record(

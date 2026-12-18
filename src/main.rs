@@ -1,6 +1,6 @@
 //! RL-002: boot do Bevy com chão iluminado. RL-003: medição de frame time (feature `bench`).
 //! RL-004: sinais de pronto e de falha para o loader da página.
-//! RL-005: spike de física (Rapier, veículo raycast) em `physics`.
+//! RL-005: física (Rapier). RL-006: veículo, entrada, pista de testes.
 
 use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::prelude::*;
@@ -8,11 +8,22 @@ use bevy_rapier3d::prelude::RayCastVehicleController;
 
 #[cfg(feature = "bench")]
 mod bench;
+mod camera;
+#[cfg(test)]
+mod experiments;
+mod input;
 mod physics;
+#[cfg(feature = "telemetry")]
+mod telemetry;
+#[cfg(test)]
+mod testkit;
+mod track;
+mod vehicle;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
-use physics::{ARENA_HALF, CHASSIS_HALF, Chassis, WALL_HEIGHT, WHEEL_RADIUS};
+use physics::Chassis;
+use vehicle::VehicleParams;
 
 fn main() {
     let mut app = App::new();
@@ -25,11 +36,17 @@ fn main() {
         }),
         ..default()
     }));
-    physics::add_simulation(&mut app);
+    physics::add_simulation(&mut app, VehicleParams::prototype());
     app.add_systems(PostStartup, setup)
-        .add_systems(Update, (physics::read_keyboard, place_wheels, aim_camera));
+        .add_systems(
+            FixedUpdate,
+            camera::follow_chassis.after(bevy_rapier3d::prelude::PhysicsSet::Writeback),
+        )
+        .add_systems(Update, (input::read_keyboard, place_wheels));
     #[cfg(feature = "bench")]
     bench::add(&mut app);
+    #[cfg(feature = "telemetry")]
+    telemetry::add(&mut app);
     #[cfg(target_arch = "wasm32")]
     {
         web::report_failures(&mut app);
@@ -42,36 +59,40 @@ fn main() {
 #[derive(Component)]
 struct WheelVisual(usize);
 
-/// Provisional visuals for the bodies spawned by `physics` (PostStartup: they exist by then).
+/// Provisional visuals for the track and the vehicle (PostStartup: the bodies exist by then).
 fn setup(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
+    params: Res<VehicleParams>,
     chassis: Single<(Entity, &RayCastVehicleController), With<Chassis>>,
 ) {
-    let size = ARENA_HALF * 2.0;
-    commands.spawn((
-        Mesh3d(meshes.add(Plane3d::default().mesh().size(size, size))),
-        MeshMaterial3d(materials.add(Color::srgb(0.35, 0.35, 0.38))),
-    ));
-    let wall = materials.add(Color::srgb(0.55, 0.55, 0.6));
-    for (x, z, sx, sz) in [
-        (ARENA_HALF, 0.0, 1.0, size),
-        (-ARENA_HALF, 0.0, 1.0, size),
-        (0.0, ARENA_HALF, size, 1.0),
-        (0.0, -ARENA_HALF, size, 1.0),
-    ] {
+    let colors = |kind| match kind {
+        track::Kind::Floor => Color::srgb(0.35, 0.35, 0.38),
+        track::Kind::Barrier => Color::srgb(0.75, 0.6, 0.15),
+        track::Kind::Obstacle => Color::srgb(0.9, 0.4, 0.1),
+        track::Kind::Marking => Color::srgb(0.9, 0.9, 0.9),
+    };
+    for piece in track::pieces() {
+        let mesh = match piece.shape {
+            track::Shape::Cuboid(h) => meshes.add(Cuboid::from_size(h * 2.0)),
+            track::Shape::Cylinder {
+                radius,
+                half_height,
+            } => meshes.add(Cylinder::new(radius, half_height * 2.0)),
+        };
         commands.spawn((
-            Mesh3d(meshes.add(Cuboid::new(sx, WALL_HEIGHT, sz))),
-            MeshMaterial3d(wall.clone()),
-            Transform::from_xyz(x, WALL_HEIGHT * 0.5, z),
+            Mesh3d(mesh),
+            MeshMaterial3d(materials.add(colors(piece.kind))),
+            piece.transform,
         ));
     }
     let (entity, vehicle) = *chassis;
-    let tire = meshes.add(Cylinder::new(WHEEL_RADIUS, 0.25));
+    let [hx, hy, hz] = params.chassis.half_extents;
+    let tire = meshes.add(Cylinder::new(params.wheels.radius, 0.25));
     let tire_color = materials.add(Color::srgb(0.08, 0.08, 0.08));
     commands.entity(entity).insert((
-        Mesh3d(meshes.add(Cuboid::from_size(CHASSIS_HALF * 2.0))),
+        Mesh3d(meshes.add(Cuboid::new(hx * 2.0, hy * 2.0, hz * 2.0))),
         MeshMaterial3d(materials.add(Color::srgb(0.85, 0.1, 0.1))),
     ));
     for i in 0..vehicle.wheels.len() {
@@ -96,9 +117,10 @@ fn setup(
     ));
     commands.spawn((
         Camera3d::default(),
+        camera::ChaseCamera::default(),
         // The default tonemapper needs the LUT textures (tonemapping_luts + ktx2 + zstd).
         Tonemapping::Reinhard,
-        Transform::from_xyz(-12.0, 14.0, 22.0).looking_at(Vec3::ZERO, Vec3::Y),
+        Transform::default(),
     ));
 }
 
@@ -109,12 +131,4 @@ fn place_wheels(
     for (visual, mut transform) in &mut wheels {
         *transform = vehicle.wheels[visual.0].local_transform();
     }
-}
-
-/// Fixed camera position that only turns to keep the car in view (no chase camera: RL-006).
-fn aim_camera(
-    chassis: Single<&Transform, (With<Chassis>, Without<Camera3d>)>,
-    mut camera: Single<&mut Transform, With<Camera3d>>,
-) {
-    camera.look_at(chassis.translation, Vec3::Y);
 }

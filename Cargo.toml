@@ -20,6 +20,9 @@ bevy = { version = "=0.20.1", default-features = false, features = [
 ] }
 # RL-005 physics spike (human-approved, experimental): only dim3, no default features.
 bevy_rapier3d = { version = "=0.37.0", default-features = false, features = ["dim3"] }
+# RL-006 vehicle parameters (D-23, human-approved 2026-12-18): both already in Cargo.lock via bevy_asset.
+ron = "=0.12.3"
+serde = { version = "=1.0.230", features = ["derive"] }
 
 # One backend per build (D-03): build the WebGPU variant with --no-default-features.
 [features]
@@ -28,6 +31,8 @@ webgl2 = ["bevy/webgl2"]
 webgpu = ["bevy/webgpu"]
 # RL-003 frame-time measurement (src/bench.rs); off in production (RL-004). Build: web/build.sh webgl2 bench
 bench = []
+# RL-006 driving telemetry (D-24): HTML panel fed at 4 Hz (src/telemetry.rs); off in production. Build: web/build.sh webgl2 telemetry
+telemetry = []
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "=0.2.130"
