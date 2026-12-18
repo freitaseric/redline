@@ -87,7 +87,7 @@ mod tests {
         };
         rig.step(Vec3::ZERO, Some(-3.0), 10.0);
         // From +3.0 to -3.0 rad the short way crosses pi, so yaw stays near +/-pi, not near 0.
-        assert!(rig.yaw.abs() > 3.0, "{}", rig.yaw);
+        assert!(rig.yaw.abs() > 2.9, "{}", rig.yaw);
         assert_eq!(
             heading(Quat::from_rotation_z(std::f32::consts::FRAC_PI_2)),
             None

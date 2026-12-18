@@ -19,7 +19,7 @@ variant=$backend
 # Extras in a fixed order (telemetry, then bench) so the directory name does not depend on the arguments.
 want_bench=0
 want_telemetry=0
-shift || true
+if [ $# -gt 0 ]; then shift; fi
 for extra; do
     case $extra in
         bench) want_bench=1 ;;
@@ -79,6 +79,7 @@ wc -c "$out/redline_bg.wasm"
 # The page is the same for every variant except the telemetry panel (D-24, D-22): production gets
 # the marker removed, so it carries no panel, no activation code and no redlineTelemetry.
 if [ $want_telemetry = 1 ]; then
+    [ -f web/telemetry.html ] || { echo "error: web/telemetry.html is missing" >&2; rm -rf "$out"; exit 1; }
     awk '/<!--@extras-->/ { while ((getline line < "web/telemetry.html") > 0) print line; next } { print }' web/index.html > "$out/index.html"
 else
     grep -v '<!--@extras-->' web/index.html > "$out/index.html"

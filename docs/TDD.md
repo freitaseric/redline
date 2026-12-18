@@ -108,3 +108,5 @@ Lógica pura em `cargo test` (nativo); boot e comportamento no navegador verific
 
 ## Câmera de acompanhamento (RL-006 fase 2)
 `src/camera.rs`: o foco e o rumo (yaw do eixo frontal do chassi, que não muda com a marcha) são suavizados com `1 - exp(-taxa·dt)` (6 /s e 3,5 /s), um passo por tick fixo depois do `Writeback` do Rapier. Assim a trajetória só depende da sequência de ticks (idêntica a 30, 60 e 144 FPS) e a câmera anda em sincronia com o carro. Sem interpolação física (D-06). Distância 9 m atrás, 3,5 m acima, olhando 1 m acima do foco.
+
+Nota (revisão da RL-006): "sem motor" na tabela da marcha é o **alvo** do pedal. O motor aplicado desce pela rampa `throttle_fall` (8 ticks de 1 a 0 com os valores provisórios) e nunca coexiste com freio na mesma roda (I1). I6 (sem temporizadores) é verificado por inspeção, sem teste próprio.

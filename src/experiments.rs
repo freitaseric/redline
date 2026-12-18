@@ -71,6 +71,19 @@ fn rl006_01_rest_is_stable_on_four_wheels() {
          height {:.4} m (t=3 s {settled:.4}); v_long {:.4}",
         last.pos.y, last.v_long
     );
+    // Four wheels in contact on every tick from the touch-down of the spawn drop on, through the settling.
+    let first_full = run
+        .samples
+        .iter()
+        .position(|s| s.contacts == 4)
+        .expect("never 4 contacts");
+    println!("RL006-01 rest: first tick with 4 contacts: {first_full}");
+    // The chassis spawns 14 cm above its rest height and falls for a few ticks first.
+    assert!(
+        first_full <= 8,
+        "spawn took {first_full} ticks to touch down"
+    );
+    assert!(run.samples[first_full..].iter().all(|s| s.contacts == 4));
     assert!(w.iter().all(|s| s.contacts == 4));
     assert!(max_v < 0.01 && max_w < 0.01 && drift < 0.01);
     assert!((last.pos.y - settled).abs() < 0.02);
@@ -96,16 +109,17 @@ fn rl006_02_acceleration_is_monotonic_on_the_straight() {
         .iter()
         .filter(|s| s.tick > 128 && s.pos.x < 100.0)
         .collect();
-    let mut prev = f32::MIN;
-    for s in upto.iter().step_by(16) {
-        assert!(
-            s.v_long >= prev - 0.05,
-            "v_long fell from {prev} to {} at tick {}",
-            s.v_long,
-            s.tick
-        );
-        prev = s.v_long;
-    }
+    // Every tick, not a sample of them: v_long may not fall from one tick
+    // to the next (the spec's 0.05 m/s allowance covers the whole run, this is stricter).
+    let worst_drop = upto
+        .windows(2)
+        .map(|p| p[0].v_long - p[1].v_long)
+        .fold(f32::MIN, f32::max);
+    println!("RL006-02 accel: worst per-tick drop of v_long {worst_drop:.4} m/s");
+    assert!(
+        worst_drop <= 0.01,
+        "v_long fell {worst_drop} m/s in one tick"
+    );
     let top = upto.last().unwrap();
     println!(
         "RL006-02 accel: {:.2} m/s at {:.1} m after {:.2} s of throttle ({:.0}% of v_max {}); 0-10 m/s in {:.2} s",
@@ -141,9 +155,15 @@ fn rl006_02_scenario_a_braking_does_not_reverse() {
         let released = s.iter().position(|x| x.v_long <= 1.0).unwrap();
         let braking = &s[..released];
         let min_v = s.iter().map(|x| x.v_long).fold(f32::MAX, f32::min);
-        let nonincreasing = braking
+        // Per tick: a residual motor would show as a rise here (a tick of braking removes ~0.13 m/s).
+        let worst_rise = braking
             .windows(2)
-            .all(|p| p[1].v_long <= p[0].v_long + 0.05);
+            .map(|p| p[1].v_long - p[0].v_long)
+            .fold(f32::MIN, f32::max);
+        println!(
+            "RL006-02 A: worst per-tick rise of v_long while braking from {speed}: {worst_rise:.5} m/s"
+        );
+        let nonincreasing = worst_rise <= 0.001;
         let distance = s[released].pos.x - 0.0;
         println!(
             "RL006-02 A: from {speed} m/s, released at 1.0 m/s after {:.2} s and {distance:.1} m (mean decel {:.2} m/s2); \
@@ -582,6 +602,7 @@ fn e3_skidpad_steady_state() {
 
 #[test]
 fn e4_steer_step_response() {
+    let steering = VehicleParams::prototype().steering;
     for speed in [5.0_f32, 10.0, 15.0] {
         let sim = Sim::new().at(FREE, 0.0, speed);
         let s = run(&sim, 6 * HZ, move |x| VehicleInput {
@@ -606,12 +627,7 @@ fn e4_steer_step_response() {
             after
                 .iter()
                 .position(|x| (x.steer - x.steer.max(0.0)).abs() < 1e-6
-                    && x.steer
-                        >= 0.999
-                            * crate::vehicle::steer_limit(
-                                x.v_long,
-                                &VehicleParams::prototype().steering
-                            ))
+                    && x.steer >= 0.999 * crate::vehicle::steer_limit(x.v_long, &steering))
                 .map(|i| i as f32 / HZ as f32)
         );
         assert!(finite(&s));
@@ -787,7 +803,7 @@ fn rl006_06_camera_keeps_facing_the_heading_in_reverse_and_in_turns() {
         "RL006-06 camera: min dot(camera heading, chassis heading) {worst:.3}; reverse driven: {reversed}"
     );
     assert!(reversed, "the script must actually reverse");
-    assert!(worst > 0.3, "camera swung against the heading: {worst}");
+    assert!(worst > 0.8, "camera swung against the heading: {worst}");
 }
 
 #[test]
@@ -832,6 +848,61 @@ fn rl006_06_jitter_of_the_car_in_the_world_and_in_the_frame() {
             rms(&framing) * 100.0,
             max(&framing) * 100.0
         );
+        // Provisional limits: the car may lag or jump by about one tick of travel at 10 m/s (15.6 cm, with
+        // margin) in the world, and must hold its place in the frame within 2 cm.
+        assert!(
+            max(&world) <= 0.20,
+            "world jitter {} m at {name} FPS",
+            max(&world)
+        );
+        assert!(
+            max(&framing) <= 0.02,
+            "framing jitter {} m at {name} FPS",
+            max(&framing)
+        );
         assert!(finite(&r.samples));
+    }
+}
+
+// ---------------------------------------------------------------- RL006-07 stopped on the ramp and the step
+
+#[test]
+fn rl006_07_stopped_on_the_ramp_and_on_the_step() {
+    // Dropped at rest, no input. On the 8 degree slope the car may roll down (rolling resistance
+    // 120 N is less than the slope pull), but it must not flip, twitch or leave the ground for good.
+    let ramp_x = track::RAMP_START_X + 3.0 * track::RAMP_ANGLE_DEG.to_radians().cos();
+    for (name, x, y) in [
+        ("8 deg ramp", ramp_x, REST_Y + 0.55),
+        (
+            "0.1 m step",
+            track::STEP_CENTER.x - 4.0 - 1.4 + 1.5,
+            REST_Y + 0.2,
+        ),
+    ] {
+        let sim = Sim::new().at(Vec3::new(x, y, track::RAMP_LANE_Z), 0.0, 0.0);
+        let s = run(&sim, 10 * HZ, idle).samples;
+        let tail = &s[s.len() - secs(1.0) as usize..];
+        let min_up = s
+            .iter()
+            .map(|v| (v.rot * Vec3::Y).y)
+            .fold(f32::MAX, f32::min);
+        println!(
+            "RL006-07 {name} at rest: max pitch {:.2} deg, max |roll| {:.2} deg, min up.y {min_up:.3} (flat 1.0, 8 deg 0.990), \
+             travelled {:.2} m, final speed {:.3} m/s, final contacts {}, final |yaw rate| {:.4}, final |pitch rate| window max {:.3}",
+            deg(max_by(&s, |v| v.pitch.abs())),
+            deg(max_by(&s, |v| v.roll.abs())),
+            (s.last().unwrap().pos - s[0].pos).length(),
+            tail.last().unwrap().v_h,
+            tail.last().unwrap().contacts,
+            max_by(tail, |v| v.yaw_rate.abs()),
+            max_by(tail, |v| v.angvel.length())
+        );
+        assert!(finite(&s));
+        assert!(min_up > 0.95, "{name}: tilted to up.y {min_up}");
+        assert!(max_by(&s, |v| v.yaw_rate.abs()) < 0.2, "{name}: twisted");
+        assert!(
+            tail.iter().all(|v| v.contacts == 4) && max_by(tail, |v| v.angvel.length()) < 0.05,
+            "{name}: not settled"
+        );
     }
 }

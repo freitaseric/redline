@@ -9,11 +9,12 @@ Data: 2026-12-18. Branch `task/RL-006-vehicle-playground`. Tudo abaixo foi medid
 - `src/bench.rs` não foi alterado.
 
 ## Critérios (medido)
-- RL006-01 repouso: 4 rodas em contato, deriva 0, altura 0,8558 m. Velocidade vertical reportada pelo Rapier 0,057 m/s (offset do controlador, não movimento; nunca exibir).
+Nota: RL006-02 é medido até o fim da reta de 100 m (v ≈ 20 m/s, 45% de `v_max`), não até 95% de `v_max`: a pista não comporta mais; a monotonicidade é checada em todo tick (nunca cai). T13 e T14 são os cenários A e B em `experiments.rs`, T1 a T12 são unitários em `vehicle.rs`; I6 é verificado por inspeção.
+- RL006-01 repouso: 4 rodas em contato em todos os ticks a partir do toque do chassi (7 ticks após o spawn a 1,0 m) e durante os 10 s de observação, deriva 0, altura 0,8558 m. Velocidade vertical reportada pelo Rapier 0,057 m/s (offset do controlador, não movimento; nunca exibir).
 - RL006-02 A: frear de 10/15/20 m/s até 1,0 m/s e soltar: desaceleração média 8,60 a 8,62 m/s² (limite teórico 8,53), nenhuma ré, marcha sempre Forward. Reprodutibilidade a 30/60/144 FPS: diferença final 0 m; repetição nativa idêntica bit a bit. Frame de 2 s gera 16 passos (limite).
 - RL006-03 direção: razão E/D 1,000 (5 e 10 m/s) e 1,020 (15 m/s); ângulo da roda igual à curva; rolagem ≤ 2 graus.
 - RL006-04 B: S segurado cruza o repouso, ré engata em 0,41 m/s (< 0,5), v_long só fica negativo depois; 3 s depois -4,9 m/s. Espelho (W) engata Forward em -0,41 m/s.
-- RL006-07: 12 colisões com barreira (5 a 20 m/s, 0/±45°) com penetração máxima de canto +0,4 cm (limite 5 cm). Degrau e lombada atravessados sem capotar (inclinação máx. 9,8°), voltam a 4 rodas.
+- RL006-07: 12 colisões com barreira (5 a 20 m/s, 0/±45°) com penetração máxima de canto +0,4 cm (limite 5 cm). Degrau e lombada atravessados sem capotar (inclinação máx. 9,8°), voltam a 4 rodas. Carro solto parado: na rampa de 8° rola para baixo (a resistência de 120 N é menor que a componente do peso), sem capotar nem torcer (up.y mín. 0,988); no degrau fica estável (0,15 m de deslocamento, 2,5° de arfagem).
 - Achado: sem `SoftCcd` (0,3 m) a 10 m/s penetrava 8,4 cm apesar de `Ccd`. Adicionado ao chassi.
 
 ## Experimentos E1 a E8

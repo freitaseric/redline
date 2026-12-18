@@ -84,6 +84,8 @@ impl Snapshot {
 
     #[cfg(any(target_arch = "wasm32", test))]
     pub fn to_json(self) -> String {
+        // A NaN or infinity would make the page's JSON.parse throw; show 0 instead.
+        let fin = |v: f32| if v.is_finite() { v } else { 0.0 };
         let gear = match self.gear {
             Gear::Forward => "D",
             Gear::Reverse => "R",
@@ -94,22 +96,25 @@ impl Snapshot {
             .map(|w| {
                 format!(
                     r#"{{"contact":{},"susp_len":{:.3},"susp_force":{:.0},"lat_sat":{:.2}}}"#,
-                    w.contact, w.suspension_length, w.suspension_force, w.lateral_saturation
+                    w.contact,
+                    fin(w.suspension_length),
+                    fin(w.suspension_force),
+                    fin(w.lateral_saturation)
                 )
             })
             .collect();
         format!(
             r#"{{"tick":{},"v_h":{:.2},"v_long":{:.2},"v_lat":{:.2},"a_long":{:.2},"yaw_rate":{:.3},"gear":"{}","motor":{:.2},"brake":{:.2},"steer":{:.3},"wheels":[{}]}}"#,
             self.tick,
-            self.v_h,
-            self.v_long,
-            self.v_lat,
-            self.a_long,
-            self.yaw_rate,
+            fin(self.v_h),
+            fin(self.v_long),
+            fin(self.v_lat),
+            fin(self.a_long),
+            fin(self.yaw_rate),
             gear,
-            self.motor,
-            self.brake,
-            self.steer,
+            fin(self.motor),
+            fin(self.brake),
+            fin(self.steer),
             wheels.join(",")
         )
     }
@@ -195,13 +200,16 @@ mod tests {
         for i in 0..4 {
             assert!(close(snap.wheels[i].suspension_force, s.susp_force[i]));
             assert!(close(snap.wheels[i].suspension_length, s.susp_len[i]));
-            assert_eq!(
-                snap.wheels[i].contact,
-                s.susp_force[i] > 0.0 || s.contacts == 4
-            );
+            assert_eq!(snap.wheels[i].contact, s.contact[i]);
         }
         // The speed shown is the horizontal one, not Rapier's `current_vehicle_speed`.
         assert!(snap.v_h <= s.linvel.length() + 1e-3);
+        let broken = Snapshot {
+            v_h: f32::NAN,
+            a_long: f32::INFINITY,
+            ..snap
+        };
+        assert!(!broken.to_json().contains("NaN") && !broken.to_json().contains("inf"));
         assert!(snap.to_json().starts_with('{') && snap.to_json().contains(r#""gear":"D""#));
     }
 

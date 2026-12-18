@@ -41,6 +41,7 @@ pub struct Sample {
     pub pitch: f32,
     pub camera: Vec3,
     pub contacts: usize,
+    pub contact: [bool; 4],
     pub susp_force: [f32; 4],
     pub susp_len: [f32; 4],
     pub fwd_impulse: [f32; 4],
@@ -217,6 +218,7 @@ fn record(
     };
     for (i, w) in vehicle.wheels.iter().enumerate().take(4) {
         s.contacts += w.state.is_in_contact as usize;
+        s.contact[i] = w.state.is_in_contact;
         s.susp_force[i] = w.state.suspension_force;
         s.susp_len[i] = w.state.suspension_length;
         s.fwd_impulse[i] = w.state.forward_impulse;

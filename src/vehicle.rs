@@ -130,6 +130,10 @@ impl VehicleParams {
         let positive = [
             self.chassis.mass,
             self.wheels.radius,
+            self.engine.force_per_rear_wheel,
+            self.engine.reverse_force_per_rear_wheel,
+            self.brakes.force_per_wheel,
+            self.steering.max_angle,
             self.engine.v_max,
             self.engine.throttle_rise,
             self.engine.throttle_fall,
@@ -138,7 +142,10 @@ impl VehicleParams {
             self.steering.return_rate,
         ];
         if positive.iter().any(|v| !v.is_finite() || *v <= 0.0) {
-            return Err("mass, radius, v_max, v_ref and rates must be > 0".into());
+            return Err(
+                "mass, radius, forces, max_angle, v_max, v_ref and rates must be finite and > 0"
+                    .into(),
+            );
         }
         Ok(())
     }
@@ -430,6 +437,20 @@ mod tests {
         let unknown = text.replace("mass: 1200.0,", "mass: 1200.0, typo: 1.0,");
         assert!(VehicleParams::parse(&unknown).is_err());
         assert!(VehicleParams::parse("(").is_err());
+        for (from, to) in [
+            (
+                "reverse_force_per_rear_wheel: 1200.0",
+                "reverse_force_per_rear_wheel: -1.0",
+            ),
+            ("force_per_wheel: 2560.0", "force_per_wheel: 0.0"),
+            ("max_angle: 0.45", "max_angle: -0.45"),
+        ] {
+            assert!(text.contains(from), "{from} missing from the prototype");
+            assert!(
+                VehicleParams::parse(&text.replace(from, to)).is_err(),
+                "{to} accepted"
+            );
+        }
     }
 
     #[test]
@@ -620,6 +641,36 @@ mod tests {
                 "{cmd:?} {input:?} v={v}"
             );
         }
+    }
+
+    #[test]
+    fn releasing_both_pedals_lets_the_motor_decay_through_the_ramp() {
+        // TDD: "coast" is the target (no motor); the applied motor follows it down at throttle_fall.
+        let p = VehicleParams::prototype();
+        let dt = 1.0 / 64.0;
+        let mut state = DriveState::default();
+        for _ in 0..64 {
+            drive_step(
+                &mut state,
+                VehicleInput {
+                    throttle: 1.0,
+                    ..default()
+                },
+                5.0,
+                &p,
+                dt,
+            );
+        }
+        assert_eq!(state.motor, 1.0);
+        let mut ticks = 0;
+        while state.motor > 0.0 {
+            let cmd = drive_step(&mut state, VehicleInput::default(), 5.0, &p, dt);
+            assert_eq!(cmd.brake_impulse, 0.0);
+            ticks += 1;
+            assert!(ticks <= 9, "motor still on after {ticks} ticks");
+        }
+        // 1 / (8 per s) = 0.125 s = 8 ticks.
+        assert_eq!(ticks, 8);
     }
 
     #[test]

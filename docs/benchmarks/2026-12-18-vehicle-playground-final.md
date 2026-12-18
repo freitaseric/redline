@@ -9,10 +9,11 @@ Data: 2026-12-18. Fase 1 e D-05: [relatório da fase 1](2026-12-18-vehicle-playg
 - **bench x telemetry**: `log_vehicle` saiu de `src/bench.rs`; o bench só mede desempenho. Pode afetar comparações com RL-003, RL-004 e RL-005 (relatórios não alterados).
 
 ## RL006-06 câmera e jitter (headless, 64 Hz, carro a 10 m/s em coast)
-- Trajetória da câmera a 30, 60 e 144 FPS: diferença máxima 0 m em 896 ticks (limite 2 cm). Vale porque a câmera avança por tick, não por quadro.
-- Sem inversão: em marcha à ré e em curva o produto entre o rumo da câmera e o do chassi ficou ≥ 0,915.
+- Trajetória da câmera a 30, 60 e 144 FPS: diferença máxima 0 m em 896 ticks (limite 2 cm). É **estrutural**: a câmera avança por tick fixo, então o teste prova a independência de FPS, não a suavização contra quadros irregulares.
+- Sem inversão: em marcha à ré e em curva o produto entre o rumo da câmera e o do chassi ficou ≥ 0,915 (limite provisório do teste: 0,8).
 - Jitter do carro **no mundo** (irregularidade do deslocamento por quadro, passo médio entre parênteses): 30 FPS rms 5,1 cm, máx. 14,4 cm (31,2 cm); 60 FPS rms 3,6 cm, máx. 14,8 cm (15,6 cm); 144 FPS rms 7,3 cm, máx. 8,7 cm (6,5 cm). A 144 FPS há quadros sem passo de física e quadros com 15,6 cm.
 - Jitter do carro **no enquadramento** (variação por quadro da posição do carro no referencial da câmera): ≤ 0,1 cm nas três taxas. A câmera anda em bloco com o carro; o que oscila é o mundo em relação à tela.
+- Limites provisórios dos testes: jitter no mundo ≤ 20 cm por quadro e no enquadramento ≤ 2 cm, a 10 m/s.
 - Leitura: o jitter vem de 64 Hz contra a taxa de quadros e é maior em telas de alta taxa. Isso **não** foi corrigido (D-06 proíbe interpolação sem aprovação). Se o jogador perceber o tremor, a interpolação é atividade separada, com medições e proposta para aprovação humana. Ainda não houve avaliação visual em navegador.
 
 ## RL006-08 telemetria
