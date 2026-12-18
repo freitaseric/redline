@@ -1,7 +1,7 @@
 ---
 id: RL-006
 title: 'Vehicle Playground: condução, câmera, pista e telemetria'
-status: VERIFY
+status: ACCEPTED
 objective: Entregar a primeira experiência de condução do REDLINE sobre o Rapier aceito na RL-005 e produzir evidência suficiente para aceitar, rejeitar ou manter aberta a D-05, em duas fases com um gate humano entre elas.
 context: D-05 (aceita em 2026-12-18 no gate da fase 1), D-23 e D-24 (aceitas em 2026-12-18). Absorve o escopo das antigas RL-007 (controles) e RL-009 (câmera). D-02 e D-06 aceitas; D-03 e D-22 inalteradas. Todo valor de veículo, tolerância automotiva e limite numérico desta tarefa é provisório até ser calibrado. Especificação de dirigibilidade, entrada e telemetria em docs/TDD.md.
 assignee: vehicle-engineer
@@ -68,3 +68,4 @@ notes: |
   registro do estado do veículo continua em src/bench.rs (não é métrica de desempenho; a separação definitiva
   é na fase 2, e a fase 1 não altera bench.rs nem antecipa a telemetria). A inclusão de ron e serde acontece na implementação, não na especificação.
   Fases 1 e 2 implementadas em 2026-12-18 (D-05 aceita no gate). Testes manuais RL006-05, RL006-09 e 4 Hz informados como aprovados pelo responsável em 2026-12-18, sem números (frame time p50/p95 não registrado). Antes pendentes: RL006-09, RL006-05 manual (frequência de 4 Hz confirmada pelo responsável: Safari 27.3 em 4,025 Hz, Chrome ok). Relatórios: docs/benchmarks/2026-12-18-vehicle-playground-fase1.md e -final.md.
+  2026-12-18: RL-006 ACEITA pelo responsável humano, com os testes manuais (RL006-05, RL006-09, 4 Hz) informados como aprovados sem números de frame time. D-05 aceita no gate da fase 1.
