@@ -14,13 +14,6 @@
       "Bash(ruby .agents/validate_tasks.rb)"
     ],
     "ask": [
-      "Bash(git push *)",
-      "Bash(git reset *)",
-      "Bash(git clean *)",
-      "Bash(git checkout *)",
-      "Bash(git restore *)",
-      "Bash(git rebase *)",
-      "Bash(git branch -D *)",
       "Bash(rm *)",
       "Bash(cargo add *)",
       "Bash(cargo update *)",
