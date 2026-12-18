@@ -8,7 +8,7 @@ assignee: qa-engineer
 reviewer: human
 priority: P1
 dependencies:
-- RL-007
+- RL-006
 allowed_scope:
 - src/
 - docs/

@@ -1,9 +1,9 @@
 ---
 id: RL-006
-title: Veículo experimental com rodas e suspensão
+title: 'Vehicle Playground: condução, câmera, pista e telemetria'
 status: BACKLOG
-objective: Ter um veículo dirigível com suspensão básica.
-context: D-05. Itens 4 e 7 do marco M1.
+objective: Entregar a primeira experiência de condução do REDLINE sobre o Rapier aceito na RL-005 e produzir evidência suficiente para aceitar, rejeitar ou manter aberta a D-05, em duas fases com um gate humano entre elas.
+context: D-05 (em validação), D-23 e D-24 (aceitas em 2026-12-18). Absorve o escopo das antigas RL-007 (controles) e RL-009 (câmera). D-02 e D-06 aceitas; D-03 e D-22 inalteradas. Todo valor de veículo, tolerância automotiva e limite numérico desta tarefa é provisório até ser calibrado. Especificação de dirigibilidade, entrada e telemetria em docs/TDD.md.
 assignee: vehicle-engineer
 reviewer: code-reviewer
 priority: P0
@@ -11,19 +11,59 @@ dependencies:
 - RL-005
 allowed_scope:
 - src/
+- web/
+- Cargo.toml
+- Cargo.lock
 - docs/
+- tasks/
 constraints:
-- geometria primitiva, sem arte
+- 'dependências diretas aprovadas pelo responsável humano em 2026-12-18 (D-23): ron = "=0.12.3" e serde = { version = "=1.0.230", features = ["derive"] }, já no Cargo.lock e compiladas via bevy_asset; adicionar só durante a implementação, com Cargo.lock conferido e impacto no .wasm medido antes e depois; nenhuma outra dependência'
+- 'parâmetros do veículo em src/data/vehicle_prototype.ron, incorporado com include_str! e parseado na inicialização; todos os valores marcados como provisórios; um teste parseia o arquivo incorporado'
+- 'ré (TDD, máquina de marcha): estados explícitos Forward e Reverse, transições testáveis por estado, velocidade longitudinal com sinal, intenção do jogador e limiar; S em movimento para frente freia; com v_long < 0,5 m/s, S mantido engata a ré; W em ré freia; pedais juntos freiam; nunca motor e freio na mesma roda; sem temporizador de troca; limiares de entrada e de saída da ré configuráveis (histerese) e provisórios; sem alternância por oscilação de velocidade perto do limiar'
+- 'fase 1 termina após E1 a E8 com um relatório da D-05 e PARA: câmera, telemetria e painel HTML só começam depois da aprovação humana da fase 1; se a D-05 for rejeitada, apresentar proposta de arquitetura alternativa antes de continuar'
+- 'passo fixo de 64 Hz e máximo de 16 passos por quadro (D-06); sem interpolação e sem alterar a D-06; se o jitter justificar estudo de interpolação, parar e apresentar medições, impacto visual e proposta técnica para aprovação humana (atividade separada)'
+- 'telemetria (D-24): painel HTML fora do canvas, 4 Hz, só com a feature telemetry; velocidade exibida nunca é current_vehicle_speed; só valores derivados do estado real da simulação'
+- 'bench fica só para desempenho: mover o registro de estado do veículo de src/bench.rs para a telemetria (fase 2); preservar a feature bench; validar bench, telemetry e telemetry + bench; documentar que a mudança da instrumentação pode afetar comparações com benchmarks históricos; não alterar o relatório da RL-005'
+- 'web/build.sh gera HTML por variante (produção, bench, telemetry, telemetry + bench) em dist/webgl2, dist/webgl2-bench, dist/webgl2-telemetry e dist/webgl2-telemetry-bench; o HTML, o .js e o .wasm de produção não contêm o painel, seu código de ativação nem redlineTelemetry; esconder por CSS ou depender de ?telemetry não basta (D-22)'
+- 'sem multi_threaded, WebGPU, gamepad, touch, assets artísticos, atualização de Bevy ou Rapier; geometria primitiva'
+- sem curva de pneus própria antes de E3 a E8 mostrarem a necessidade
+- sem metas de desempenho automotivo não aprovadas no GDD
+- não alterar D-02, D-03, D-06 nem D-22
 acceptance_criteria:
-- chassi com 4 rodas raycast apoia e amortece
-- atravessa rampa e desnível sem capotar parado ou tremer
-- parâmetros em arquivo de dados
-- D-05 com recomendação
+- '[fase 1] RL006-01 estabilidade: em repouso, velocidade derivada da pose < 0,01 m/s, angular < 0,01 rad/s, deriva < 1 cm em 10 s, 4 rodas em contato em todos os ticks, altura dentro de ±2 cm da assentada em t = 3 s; nenhum NaN em todos os cenários (provisório)'
+- '[fase 1] RL006-02 aceleração e frenagem: do repouso, v_long não decresce (tolerância −0,05 m/s) até 95% de v_max; frenagem de 10, 15 e 20 m/s decresce sem cruzar zero, com tempo e distância de parada registrados; parada solta de 10 m/s até < 0,5 m/s em faixa a fixar após E1; mesma sequência de entradas: igual bit a bit no nativo repetido e posição final dentro de 1% a 30, 60 e 144 FPS (provisório)'
+- '[fase 1] RL006-03 direção: esterço +1 e −1 a 10 m/s com razão das guinadas em regime entre 0,95 e 1,05; estável em 5, 10 e 15 m/s; ângulo da roda dentro de ±5% da curva por velocidade; variação por tick ≤ taxa · dt (teste unitário); rolagem e transferência de carga MEDIDAS (ângulo de rolagem do chassi e suspension_force por roda, em curva e em acelerar/soltar), registradas e analisadas, sem apenas impor um máximo (provisório)'
+- '[fase 1] RL006-04 ré: testes unitários das transições, no mínimo (1) Forward com S em velocidade positiva, (2) Forward perto de zero com S mantido, (3) Reverse acelerando com S, (4) Reverse com W, (5) os dois pedais, (6) velocidade oscilando perto do limiar sem alternar a marcha, (7) mudança de sentido com velocidade acima do limiar; invariantes: motor e freio nunca na mesma roda e nenhuma troca de marcha com |v_long| acima do limiar; S mantido atravessa a parada e engata a ré; ré controlável, com ≥ 3 m/s em 3 s (provisório)'
+- '[fase 1] RL006-05 entrada e foco: procedimento manual no Chrome (Safari quando possível, junto de RL006-09): segurar W, trocar de aba e voltar zera o acelerador efetivo; teclas do jogo não alteram scrollY com a página forçada a rolar; Cmd+R, Cmd+L e F5 continuam funcionando com o canvas em foco; mudanças em web/index.html só se o teste falhar'
+- '[fase 1] RL006-07 ambiente: pista de primitivas com reta de 100 m, raio fixo, slalom, rampa de ~8°, desnível de ~0,1 m e barreiras; o chassi nunca passa da face da barreira + 5 cm a 5, 10, 15 e 20 m/s, a 90° e 45°; rampa e desnível sem capotar parado nem tremer'
+- '[fase 1, gate humano] RL006-10 dirigibilidade: experimentos E1 a E8 registrados, reproduzíveis por tick (E1 parada solta, E2 frenagem, E3 skidpad com guinada, aceleração lateral, deriva e saturação por roda, E4 esterço em degrau, E5 slalom, E6 acelerar e soltar em curva com transferência de carga, E7 friction_slip por eixo, E8 rolagem); relatório da D-05 com os números, a dirigibilidade no navegador e as limitações do controlador; D-05 aceita, rejeitada ou mantida aberta pelo responsável humano antes da fase 2'
+- '[fase 2] RL006-06 câmera e jitter: câmera com suavização exponencial independente de FPS (mesma trajetória a 30, 60 e 144 FPS com posição da câmera dentro de ±2 cm); jitter do veículo relativo ao mundo (e ao enquadramento) medido e registrado a 30 e 60 FPS, separado da suavização da câmera, sem confundir com interpolação física; ré e curva sem inversão da câmera; limite de jitter provisório'
+- '[fase 2] RL006-08 telemetria: snapshot igual à consulta direta ao estado no mesmo tick (teste headless); frequência real de 4 Hz ± 10% medida em janela de 30 s no navegador; produção sem painel, sem código de ativação e sem redlineTelemetry em .html, .js e .wasm (grep), com o tamanho do .wasm de produção e de telemetry registrados antes e depois'
+- '[fase 2] RL006-09 navegadores: Chrome 159 e Safari 27.3 com 5 min de condução cada no build de PRODUÇÃO (loader em READY, sem redlineFail nem erros no console), registrando navegador e versão; frame time p50/p95 coletado separadamente em uma janela de 30 s no build bench durante a condução, em ambos; o Safari depende do responsável humano'
 verification:
-- cargo test --locked
-- roteiro de teste no navegador
-autonomy: review_required
+- cargo fmt --check
+- cargo clippy --locked -- -D warnings (nativo e wasm32, com e sem bench e telemetry, e telemetry com bench)
+- cargo test --locked (e com --features bench e telemetry)
+- builds WASM WebGL2 das quatro variantes; grep dos símbolos e do painel no HTML, .js e .wasm de produção
+- cargo tree e inspeção das features após a inclusão de ron e serde
+- execução manual no Chrome 159 e no Safari 27.3
+- ruby .agents/validate_tasks.rb
+autonomy: human_approval
 deliverables:
-- plugin do veículo
-- arquivo de parâmetros
-notes: ''
+- plugin do veículo com dinâmica, máquina de marcha e parâmetros em src/data/vehicle_prototype.ron
+- plugin de entrada e pista de testes
+- relatório da fase 1 com os experimentos E1 a E8 e a recomendação da D-05 (gate)
+- plugin de câmera de acompanhamento
+- telemetria (feature telemetry), painel HTML e web/build.sh com HTML por variante
+- testes headless
+- relatório final em docs/benchmarks/
+- DECISIONS.md, TDD.md, ARCHITECTURE.md, WEB_PLATFORM.md e PERFORMANCE_BUDGET.md atualizados com o que foi medido
+notes: |
+  Reescrita em 2026-12-18 a partir da auditoria da RL-006, com a aprovação humana dos itens H1 a H9.
+  Escopo absorvido: RL-007 (controles) e RL-009 (câmera); os arquivos antigos foram removidos do backlog
+  e o histórico permanece no Git. RL-008 passa a depender desta tarefa; RL-010 continua com finalidade
+  própria (protocolo, coleta e exportação de benchmarks); RL-012 depende de RL-006, RL-008, RL-010 e RL-011.
+  Mantida a verificação da versão antiga: rampa e desnível sem capotar parado nem tremer (RL006-07).
+  Fase 1 usa a câmera fixa e o registro do console já existentes; o registro do veículo em src/bench.rs só
+  é movido na fase 2. A inclusão de ron e serde acontece na implementação, não na especificação.
+  Não implementada. Permanece em BACKLOG até a revisão humana desta especificação e uma autorização de início.

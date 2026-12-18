@@ -3,25 +3,30 @@ id: RL-010
 title: Telemetria e protocolo de benchmark
 status: BACKLOG
 objective: Medir desempenho de forma reproduzível.
-context: Item 9 do marco M1; D-19.
+context: 'D-19 e D-24. Finalidade própria: protocolo, coleta e exportação de benchmarks, só desempenho. A interface é o painel HTML da D-24, com o HTML por variante criado na RL-006; não mistura telemetria de condução com métricas de desempenho.'
 assignee: qa-engineer
 reviewer: code-reviewer
 priority: P0
 dependencies:
 - RL-005
+- RL-006
 allowed_scope:
 - src/
 - docs/
 constraints: []
 acceptance_criteria:
-- overlay com FPS, frame time p50/p95/p99, tempo de física e memória WASM
+- painel HTML de benchmark (D-24, variante bench, separado do painel de telemetria de condução) com FPS, frame time p50/p95/p99, tempo de física e memória WASM
 - exportação com todos os campos do registro obrigatório
-- custo do overlay medido
+- custo do painel e da coleta medido
 verification:
 - cargo test --locked
 - gerar um registro em Chrome e um em Safari
 autonomy: review_required
 deliverables:
-- plugin de telemetria
+- instrumentação de benchmark e painel HTML
 - docs/benchmarks/
-notes: ''
+notes: |
+  Dependência da RL-006 aprovada pelo responsável humano em 2026-12-18. Justificativa: a RL-006 estabelece a
+  arquitetura de HTML por variante no web/build.sh; a RL-010 usa essa infraestrutura de build e a exportação de
+  benchmark; a dependência impede alterações concorrentes em build.sh e nos arquivos HTML entre tarefas
+  independentes. O objetivo não muda: protocolo, coleta e exportação de benchmarks, só desempenho.
