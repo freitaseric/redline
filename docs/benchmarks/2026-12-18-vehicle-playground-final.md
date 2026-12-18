@@ -36,7 +36,9 @@ Brotli não medido (sem `brotli` na máquina). Dependências: só `ron` e `serde
 - `cargo test --locked`: 40 testes; 42 com `bench` ou `telemetry`; 44 com os dois.
 - Build WASM WebGL2 das quatro variantes: ok. Produção no Chrome (painel do app): READY em 493 ms, sem erro de console, sem painel.
 
-## Não verificado
-- RL006-09: 5 min de condução e frame time p50/p95 no Chrome 159 e no Safari 27.3 (build de produção e bench) **não foram feitos**. O painel do app não dá tempo confiável (ver acima). Depende do responsável humano; o Safari 27.3 só carregou o build da fase 1 sem erro.
-- RL006-05 no Safari e no Chrome real (troca de aba com W apertado, scrollY, Cmd+R/L, F5): não informado.
-- Valor numérico dos 4 Hz no Chrome (só informado como ok), jitter visual em tela real e determinismo nativo contra WASM.
+## Verificação manual pelo responsável (2026-12-18, sem números informados)
+O responsável humano executou os testes manuais listados e informou que todos passaram: RL006-05 (troca de aba com W apertado, `scrollY`, Cmd+R/Cmd+L/F5 com o canvas em foco), RL006-09 (condução e frame time nos navegadores) e os 4 Hz (Safari 27.3 em 4,025 Hz; Chrome ok). Não foram informados as versões exatas do Chrome, os valores de frame time p50/p95 nem o tempo de condução; esses números **não estão registrados** e não foram reproduzidos por mim.
+
+## Não verificado por mim
+- Frame time p50/p95 e 5 min de condução: aprovados pelo responsável, sem valores.
+- Jitter visual em tela real (só medido headless), determinismo nativo contra WASM e `webgl2-bench` e `webgl2-telemetry-bench` abertos em navegador.
