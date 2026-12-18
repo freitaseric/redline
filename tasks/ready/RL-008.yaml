@@ -1,7 +1,7 @@
 ---
 id: RL-008
 title: Viabilidade de gamepad
-status: BACKLOG
+status: IN_PROGRESS
 objective: Verificar controle por gamepad no navegador.
 context: D-13. Precisa de um controle físico e de um humano para operá-lo.
 assignee: qa-engineer
