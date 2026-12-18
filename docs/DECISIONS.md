@@ -19,14 +19,19 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 - E9: no WebGL2 o Bevy desativa OIT, BackgroundMotionVectors, SSAO e Atmosphere; no WebGPU todos carregam. [Relatório](benchmarks/2026-12-17-webgl2-vs-webgpu.md)
 - E10: Safari 27.3 padrão: WebGL2 roda (p50 17 ms, p95 18 ms, sem erros); WebGPU obtém adaptador mas o Bevy encerra com `Fragment module is invalid` (validação do shader), tela preta. `navigator.gpu` presente não garante que o build WebGPU funcione.
 
+## Evidência medida na RL-005 (2026-12-17, Chrome 159 e nativo, Apple M5; Safari 27.3 informado pelo responsável humano em 2026-12-18, sem métricas)
+- E11: `bevy_rapier3d 0.37.0` com `default-features = false` e só `dim3` compila e roda em WASM WebGL2 (Chrome 159) e no nativo; `rapier3d` com `std`/`f32`, sem `parallel`; nenhuma feature nova do Bevy. `.wasm` de produção +3,59 MB bruto, **+0,72 MB em Brotli** (3,22 → 3,93 MB).
+- E12: `TimestepMode::Fixed` avança `dt` por execução, sem acumulador; com `in_fixed_schedule()` e `Time<Fixed>` a 64 Hz, a mesma entrada por tick dá posição final idêntica com quadros de 30, 60 e 144 FPS e repetição idêntica bit a bit no nativo (testes headless).
+- E13: `Time<Virtual>::max_delta` padrão = 250 ms → no máximo 16 passos por quadro; trava de 5 s e quadros de +60 ms no Chrome sem explosão nem perda de contato.
+- E14: física (sync + passo + writeback) p95 de 0,2 ms por quadro no Chrome (cena trivial; resolução do relógio 0,1 ms).
+- E15: limites do `RayCastVehicleController`: pneu sem curva de escorregamento, sem resistência ao rolamento, freio como impulso por passo, chassi só acorda com força de motor positiva, velocidade reportada inclui componente vertical. [Relatório](benchmarks/2026-12-17-physics-spike.md)
+
 ## Abertas
 | ID | Hipótese / pergunta | Evidência necessária | Risco | Critério de decisão | Tarefa |
 |----|---------------------|----------------------|-------|---------------------|--------|
 | D-01 | Bevy é adequado para web | cena 3D em Chrome e Safari; tamanho e boot | bundle grande, lacunas web | dentro do orçamento ou plano de redução | RL-002 |
-| D-02 | Rapier é a física | build WASM funcional (E1) | versões Bevy/Rapier divergirem em upgrades | compila e simula estável; senão avaliar avian3d (E5; controlador de veículo não verificado) | RL-005 |
 | D-04 | Thread única basta | frame time e áudio medidos | física + render estourarem o frame | threads só com ganho medido; exigem COOP/COEP | RL-012 |
-| D-05 | Controlador raycast do Rapier atende | rodas e suspensão dirigíveis (E4) | dirigibilidade fraca | se não der para ajustar aderência/suspensão, controlador próprio | RL-006 |
-| D-06 | Passo fixo (60 Hz ou mais) com renderização independente | teste com CPU limitada e aba oculta | instabilidade, "spiral of death" | sem explosões nem saltos após retorno | RL-005 |
+| D-05 | Controlador raycast do Rapier atende | rodas e suspensão dirigíveis (E4); limites levantados na RL-005 (E15) | dirigibilidade fraca | se não der para ajustar aderência/suspensão, controlador próprio | RL-006 |
 | D-07 | Build: script `cargo` + `wasm-bindgen` + `wasm-opt`, ou Trunk | protótipo | complexidade | o mais simples que atenda dois backends e SW | RL-002 |
 | D-08 | Camada web em TS/JS sem framework nem bundler | loader funcional | UI externa crescer | bundler só com necessidade real | RL-004 |
 | D-09 | Service Worker próprio | teste de atualização | versões misturadas | atualização atômica comprovada | RL-011 |
@@ -55,6 +60,8 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 | ID | Decisão | Evidência | Aprovação |
 |----|---------|-----------|-----------|
 | D-03 | **ACEITA.** WebGL2 é o backend gráfico único de produção. WebGPU fica como tecnologia experimental, fora do build de produção (compilável com `./web/build.sh webgpu`). Adotar WebGPU no futuro exige compatibilidade comprovada no Chrome e no Safari e justificativa técnica baseada em benchmarks representativos. | E6–E10 (RL-003): sem ganho de desempenho medido (os dois no teto do vsync); WebGPU −16,8% de `.wasm` em Brotli, +17 MB de memória linear, sombra divergente, e falha no Safari 27.3 (`Fragment module is invalid`) mesmo com adaptador presente. Limitações preservadas no relatório: cena trivial, um único hardware (Apple M5), cache frio em servidor local, cache de shaders não controlado, FPS limitado pelo vsync, só memória linear medida, n=1 com cache frio por combinação, **Safari WebGL2 com só 1 execução com cache quente** (o protocolo previa 3) e Safari WebGPU sem execução válida. [Relatório](benchmarks/2026-12-17-webgl2-vs-webgpu.md) | Product Owner, 2026-12-17 |
+| D-02 | **ACEITA.** Rapier (`bevy_rapier3d =0.37.0`, `default-features = false`, só `dim3`) é a física do M1. Upgrades do Bevy ficam presos ao `bevy_rapier3d`. | E11, E13, E14 (RL-005): compila e roda em WASM WebGL2 (Chrome 159; Safari 27.3 informado pelo responsável humano, sem métricas) e no nativo; +0,72 MB em Brotli; física p95 0,2 ms por quadro em cena trivial. [Relatório](benchmarks/2026-12-17-physics-spike.md) | Product Owner, 2026-12-18 |
+| D-06 | **ACEITA.** Física em `FixedUpdate` a 64 Hz (`Time<Fixed>`), `TimestepMode::Fixed` com o mesmo `dt` e `in_fixed_schedule()`; limite de passos por quadro via `Time<Virtual>::max_delta` (250 ms = 16 passos); renderização independente, sem interpolação por enquanto. | E12, E13 (RL-005): mesma posição final a 30/60/144 FPS; repetição idêntica no nativo; trava de 5 s e quadros lentos sem explosão no Chrome. Não executados e aceitos como pendência: aba oculta real (Chrome e Safari) e CPU 4x (Chrome). | Product Owner, 2026-12-18 |
 | D-22 | **ACEITA.** A instrumentação de benchmark (`src/bench.rs`) só é compilada com a feature `bench` (`./web/build.sh webgl2 bench`); o build de produção não a contém e `?bench` não a reintroduz. | RL-004: custo medido de 8.336 bytes brutos / 3.784 Brotli no `.wasm`, 32 KiB alocados e um sistema por quadro em todo jogador; artefato de produção sem `redlineBench`; build de benchmark funcional no Chrome 159 com `?bench`. Impacto em frame time não mensurável na cena atual (teto do vsync). [Relatório](benchmarks/2026-12-17-loader-resiliencia.md) | Responsável humano (aceite da RL-004), 2026-12-17 |
 
 ## Riscos Web-first/PWA

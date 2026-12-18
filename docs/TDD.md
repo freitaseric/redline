@@ -7,8 +7,8 @@ Detalhes entram aqui depois que os spikes do primeiro marco confirmarem a stack.
 | Item               | Versão                                        | Situação                                             |
 | ------------------ | --------------------------------------------- | ---------------------------------------------------- |
 | bevy               | 0.20.1 (MSRV 1.97.1)                          | compilada e executada (RL-002)                       |
-| bevy_rapier3d      | 0.37.0 (declara bevy ^0.20, rapier3d ^0.36.1) | compatibilidade declarada, não compilada             |
-| rapier3d           | 0.36.1                                        | candidata                                            |
+| bevy_rapier3d      | 0.37.0, `default-features = false`, só `dim3` | compilado e executado em WASM e nativo (RL-005; D-02 aceita) |
+| rapier3d           | 0.36.1 (`std`, `f32`; sem `parallel`)         | compilado (dependência do bevy_rapier3d)             |
 | wasm-bindgen / cli | 0.2.130                                       | CLI deve ter a mesma versão do crate no `Cargo.lock` |
 
 ## Toolchain web (instalado em 2026-12-17, RL-001)
@@ -31,8 +31,10 @@ Features do Bevy (sem as padrão): `std`, `async_executor`, `bevy_asset`, `bevy_
 ## Simulação
 
 - Física em passo fixo, separada da renderização, com limite de passos por frame.
-- Veículo: ponto de partida é o controlador raycast do Rapier (D-05).
-- Parâmetros de veículo em arquivo de dados.
+- RL-005 (`src/physics.rs`): `RapierPhysicsPlugin::in_fixed_schedule()`, `Time<Fixed>` a 64 Hz e `TimestepMode::Fixed { dt: 1/64, substeps: 1 }`, ambos de `PHYSICS_HZ`. Não usar `TimestepMode::Fixed` fora de `FixedUpdate`: ele avança `dt` por execução, sem acumulador. Limite de passos por quadro: `Time<Virtual>::max_delta` (padrão 250 ms = 16 passos).
+- Veículo: ponto de partida é o controlador raycast do Rapier (D-05); limites levantados no [spike](benchmarks/2026-12-17-physics-spike.md). Parâmetros do spike são provisórios e estão em constantes.
+- Parâmetros de veículo em arquivo de dados (a partir da RL-006).
+- Testes headless: `MinimalPlugins + TransformPlugin`, `TimeUpdateStrategy::ManualDuration` e entrada roteirizada por tick físico.
 
 ## Input
 
@@ -42,7 +44,7 @@ Ações abstratas (`throttle`, `brake`, `steer`) alimentadas por teclado ou game
 
 FPS, frame time (p50/p95/p99), tempo de física, memória WASM, tempos de boot. Overlay no jogo e exportação para registrar benchmarks.
 
-Existe hoje (RL-003): `src/bench.rs` mede `Time<Real>` (5 s de aquecimento, 30 s de janela) e envia um JSON único à página; `?bench` em `web/index.html` acrescenta tempos de carga, memória linear, erros e adaptador. Desde a RL-004 a medição só é compilada com a feature `bench` (`./web/build.sh webgl2 bench`; testes com `cargo test --locked --features bench`); o build de produção não a contém (D-22).
+Existe hoje (RL-003, RL-005): `src/bench.rs` mede `Time<Real>` e o tempo de física por passo e por quadro (campos `physics_*`; 5 s de aquecimento, 30 s de janela), envia um JSON único à página e registra no console o estado do veículo uma vez por segundo; `?bench` em `web/index.html` acrescenta tempos de carga, memória linear, erros e adaptador. Desde a RL-004 a medição só é compilada com a feature `bench` (`./web/build.sh webgl2 bench`; testes com `cargo test --locked --features bench`); o build de produção não a contém (D-22).
 
 ## Testes
 

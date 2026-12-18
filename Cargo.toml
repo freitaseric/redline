@@ -18,6 +18,8 @@ bevy = { version = "=0.20.1", default-features = false, features = [
     "bevy_winit",
     "web",
 ] }
+# RL-005 physics spike (human-approved, experimental): only dim3, no default features.
+bevy_rapier3d = { version = "=0.37.0", default-features = false, features = ["dim3"] }
 
 # One backend per build (D-03): build the WebGPU variant with --no-default-features.
 [features]
