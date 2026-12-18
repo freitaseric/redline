@@ -1,0 +1,55 @@
+// REDLINE vehicle prototype (RL-006, D-23).
+// PROVISIONAL: every value below is an experimental starting point, not a calibrated car spec.
+// Lengths in m, masses in kg, forces in N, speeds in m/s, angles in rad, rates in 1/s or rad/s.
+// Axes: forward +X, up +Y, left -Z.
+(
+    chassis: (
+        mass: 1200.0,
+        half_extents: (2.0, 0.35, 0.9),
+        com_offset_y: 0.0,
+    ),
+    wheels: (
+        radius: 0.35,
+        wheelbase_half: 1.4,
+        track_half: 0.85,
+        connection_y: -0.3,
+    ),
+    engine: (
+        force_per_rear_wheel: 2000.0,
+        reverse_force_per_rear_wheel: 1200.0,
+        v_max: 45.0,
+        throttle_rise: 6.0,
+        throttle_fall: 8.0,
+    ),
+    steering: (
+        max_angle: 0.45,
+        v_ref: 12.0,
+        rate: 3.0,
+        return_rate: 5.0,
+    ),
+    suspension: (
+        rest_length: 0.3,
+        max_travel: 0.2,
+        stiffness_front: 24.5,
+        stiffness_rear: 24.5,
+        compression: 2.5,
+        damping: 3.5,
+        max_force: 20000.0,
+    ),
+    tires: (
+        friction_slip_front: 1.5,
+        friction_slip_rear: 1.5,
+        side_friction_stiffness: 1.0,
+    ),
+    brakes: (
+        force_per_wheel: 2560.0,
+        rolling_resistance: 120.0,
+        drag_coeff: 0.35,
+    ),
+    gearbox: (
+        reverse_engage_speed: 0.5,
+        reverse_hold_speed: 0.6,
+        forward_engage_speed: 0.5,
+        forward_hold_speed: 0.6,
+    ),
+)
