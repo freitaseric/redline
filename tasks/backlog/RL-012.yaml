@@ -3,14 +3,13 @@ id: RL-012
 title: Relatório M1 e decisão go/no-go
 status: BACKLOG
 objective: Decidir se a arquitetura segue.
-context: Consolida D-01 a D-06, D-16 e o orçamento. Gamepad pode ser declarado inviável sem bloquear.
+context: Consolida D-01 a D-06, D-16, D-23, D-24 e o orçamento. RL-007 e RL-009 foram absorvidas pela RL-006. Gamepad pode ser declarado inviável sem bloquear.
 assignee: systems-architect
 reviewer: human
 priority: P0
 dependencies:
-- RL-007
+- RL-006
 - RL-008
-- RL-009
 - RL-010
 - RL-011
 allowed_scope:

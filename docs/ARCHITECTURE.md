@@ -21,15 +21,28 @@
 - **Assets:** ciclo de versão diferente do código; é processo de build, não código de runtime.
 
 ## Fronteira JS ↔ WASM
-Pequena e unidirecional quando possível: JS inicia o runtime e recebe `ready`, `progress` e `fatal_error`. Nada de chamadas por frame.
+Pequena e unidirecional quando possível: JS inicia o runtime e recebe `ready`, `progress` e `fatal_error`. Nada de chamadas por frame. A telemetria de dirigibilidade (D-24, RL-006) é a exceção controlada: o runtime chama `redlineTelemetry` a 4 Hz, só na feature `telemetry`; o benchmark (`bench`) segue com o seu próprio canal.
 
-## Layout de código planejado (criado só em RL-002)
+## Layout de código
+Estado atual (RL-005): um crate, `src/` com `main.rs`, `physics.rs`, `web.rs` e `bench.rs` (feature `bench`).
+
+Planejado na RL-006 (aprovado, não implementado; um único crate, sem dividir):
 ```
 Cargo.toml   # um crate
-src/         # plugins Bevy por área: vehicle, camera, input, telemetry
-web/         # index.html, loader, manifest, service worker
+src/
+  data/vehicle_prototype.ron   # parâmetros provisórios (D-23), via include_str!
+  physics.rs                   # mundo e passo fixo (D-06)
+  vehicle.rs                   # parâmetros, dinâmica, máquina de marcha, resistência
+  input.rs                     # teclado e foco
+  track.rs                     # pista de testes em primitivas
+  camera.rs                    # câmera de acompanhamento (fase 2)
+  telemetry.rs                 # feature telemetry (fase 2, D-24)
+  bench.rs                     # feature bench: só desempenho (até a fase 2 ainda mantém o registro do veículo)
+  web.rs                       # chamadas do runtime para a página
+web/         # index.html por variante (produção, bench, telemetry, telemetry + bench), loader, manifest, service worker
 assets/      # só approved/ vai para o build
 ```
+A divisão em módulos é de organização; não cria camada de abstração sobre a engine.
 
 ## Comunicação interna
 Plugins Bevy com recursos e mensagens. Sem camada de abstração sobre a engine: se Bevy for rejeitado, o spike é pequeno o bastante para ser refeito.
