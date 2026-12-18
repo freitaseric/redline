@@ -40,7 +40,6 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 | D-04 | Thread única basta | frame time e áudio medidos | física + render estourarem o frame | threads só com ganho medido; exigem COOP/COEP | RL-012 |
 | D-07 | Build: script `cargo` + `wasm-bindgen` + `wasm-opt`, ou Trunk | protótipo | complexidade | o mais simples que atenda dois backends e SW | RL-002 |
 | D-08 | Camada web em TS/JS sem framework nem bundler | loader funcional | UI externa crescer | bundler só com necessidade real | RL-004 |
-| D-09 | Service Worker próprio | teste de atualização | versões misturadas | atualização atômica comprovada | RL-011 |
 | D-10 | Alcance do offline | teste de quota e despejo | prometer o que não funciona | só anunciar o testado | após M1 |
 | D-11 | Carregamento inicial mínimo + assets sob demanda | medição de boot | telas de espera longas | orçamento de boot | RL-004 (sem etapa de assets ainda: a cena é gerada em código; reavaliar quando houver assets) |
 | D-12 | Compressão de textura/geometria | suporte no Bevy e custo de decoder | memória e download | ganho líquido medido | M2 |
@@ -58,8 +57,9 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 | ID | Situação | Evidência |
 |----|----------|-----------|
 | D-01 | VALIDANDO | cena 3D no Chrome 159 (WebGL2) e no Safari 27.3 (informado pelo responsável humano; backend não registrado). Medições do build anterior ao remapeamento de caminhos: `.wasm` 3,2 MB (Brotli 11); boot 7,6 s na primeira carga em servidor local (meta a 50 Mbps não medida). [Registro](benchmarks/2026-12-17-boot-cena-3d.md) |
-| D-07 | VALIDANDO | `web/build.sh [webgl2\|webgpu] [bench]` (`cargo` + `wasm-bindgen` + `wasm-opt`), sem Trunk; dois backends em `dist/<backend>/` (RL-003), variante de benchmark em `dist/<backend>-bench/` (RL-004). SW ainda não testado |
+| D-07 | VALIDANDO | `web/build.sh [webgl2\|webgpu] [bench]` (`cargo` + `wasm-bindgen` + `wasm-opt`), sem Trunk; dois backends em `dist/<backend>/` (RL-003), variante de benchmark em `dist/<backend>-bench/` (RL-004). SW gerado pelo mesmo script (RL-011) |
 | D-17 | VALIDANDO | mesmo código compila e roda nativo (Metal) e WASM; dois `cfg(target_arch = "wasm32")` em `src/main.rs` (módulo `web` e bloco com os sinais de pronto e de falha), código web em `src/web.rs` |
+| D-09 | VALIDANDO | RL-011: Service Worker próprio (`web/sw.js`), um cache por versão com hash por arquivo e ativação só com aceite. Alternativa descartada: nomes com hash, que também protegeriam a primeira visita, mas mudam o loader, o benchmark e os testes de falha. No Chrome 159 a atualização foi atômica e uma publicação misturada foi recusada; sem worker (primeira visita) não há essa proteção. Safari não verificado. [Relatório](benchmarks/2026-12-18-pwa.md) |
 | D-08 | VALIDANDO | RL-004: loader em JS puro no `web/index.html`, sem framework nem bundler; estados e falhas testados no Chrome 159; Safari 27.3 só inicialização normal (READY em 1010 ms). [Relatório](benchmarks/2026-12-17-loader-resiliencia.md) |
 
 ## Aceitas
@@ -81,7 +81,7 @@ Nota de transição da D-24 (não altera a decisão): `bench` fica só com métr
 | `.wasm` grande | features mínimas do Bevy, perfil de release por tamanho, `wasm-opt`, medir desde RL-002 |
 | WebGPU ausente ou instável | build WebGL2 |
 | Iteração lenta (compilação) | medir; nativo para lógica |
-| Service Worker servindo versão velha | hash nos nomes, teste de atualização |
+| Service Worker servindo versão velha | cache por versão com hash por arquivo e botão de atualização (D-09) |
 | Memória estourar em carregamento | carregar em etapas, medir pico |
 | Aba suspensa quebrar física | pausa e limite de delta |
 | Áudio bloqueado ou engasgando | gesto inicial; medir |

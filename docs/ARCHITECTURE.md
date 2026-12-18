@@ -38,7 +38,7 @@ src/
   telemetry.rs                 # feature telemetry (D-24), 4 Hz
   bench.rs                     # feature bench: só desempenho (o registro do veículo foi para a telemetria)
   web.rs                       # chamadas do runtime para a página
-web/         # index.html (loader) e telemetry.html (painel, injetado só nas variantes telemetry por web/build.sh); manifest e service worker virão depois
+web/         # index.html (loader) e telemetry.html (painel, injetado só nas variantes telemetry por web/build.sh); manifest, pwa.html, sw.js e icons.py (PWA, só no build sem extras)
 assets/      # só approved/ vai para o build
 ```
 A divisão em módulos é de organização; não cria camada de abstração sobre a engine.

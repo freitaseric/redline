@@ -9,17 +9,19 @@ const FILES = @files@;
 const PREFIX = `redline:${registration.scope}:`;
 const CACHE = PREFIX + VERSION;
 
+// A failed install leaves its partial cache: the active worker may be using the same one (a server rolled
+// back to the active version). No worker serves a partial cache, and the next activation deletes it.
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE).then((cache) =>
       Promise.all(
         FILES.map(([path, integrity]) =>
-          fetch(path, { cache: "reload", integrity }).then((response) => {
+          fetch(path, { cache: "reload", redirect: "error", integrity }).then((response) => {
             if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
             return cache.put(path, response);
           }),
         ),
-      ).catch((error) => caches.delete(CACHE).then(() => Promise.reject(error))),
+      ),
     ),
   );
 });
@@ -45,6 +47,8 @@ self.addEventListener("fetch", (event) => {
     caches
       .open(CACHE)
       .then((cache) => cache.match(key))
+      // A broken Cache Storage must not keep the page from opening.
+      .catch(() => undefined)
       .then((cached) => cached ?? fetch(event.request)),
   );
 });

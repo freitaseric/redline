@@ -92,6 +92,7 @@ build_commit=$(git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
 if [ -n "$(git status --porcelain --untracked-files=no 2>/dev/null)" ]; then build_commit=$build_commit-dirty; fi
 pwa=0
 if [ $want_telemetry = 0 ] && [ $want_bench = 0 ]; then pwa=1; fi
+if [ $pwa = 1 ] && [ ! -f web/pwa.html ]; then echo "error: web/pwa.html is missing" >&2; rm -rf "$out"; exit 1; fi
 awk -v commit="$build_commit" -v extras="$extras" -v pwa=$pwa '
     /<!--@pwa-->/ {
         if (pwa) while ((getline line < "web/pwa.html") > 0) print line
@@ -113,6 +114,8 @@ if [ $pwa = 1 ]; then
         printf '["%s","sha256-%s"],' "$f" "$(openssl dgst -sha256 -binary "$f" | openssl base64 -A)"
     done)
     files="[${files%,}]"
+    # Browsers ignore an empty hash, which would silently turn the protection off.
+    case $files in *'"sha256-"'*) echo "error: could not hash every file of $out/" >&2; rm -rf "$out"; exit 1 ;; esac
     version=$(printf '%s' "$files" | shasum -a 256 | cut -c1-16)
     awk -v version="$version" -v files="$files" '{ gsub(/@version@/, version); gsub(/@files@/, files); print }' \
         web/sw.js > "$out/sw.js"

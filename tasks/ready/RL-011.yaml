@@ -1,7 +1,7 @@
 ---
 id: RL-011
 title: Build PWA instalável
-status: IN_PROGRESS
+status: VERIFY
 objective: Instalar o playground como PWA com atualização segura.
 context: D-09. Torna o playground instalável como PWA, com atualização segura de versões. Ver docs/PWA_STRATEGY.md.
 assignee: systems-architect
@@ -25,4 +25,12 @@ deliverables:
 - manifest
 - service worker
 - ícones
-notes: ''
+notes: |
+  Entregáveis: web/manifest.webmanifest, web/sw.js, web/pwa.html (registro e botão de atualização), web/icons.py
+  (ícones provisórios gerados no build, sem binário versionado) e web/test/sw.mjs. Só o build sem extras é PWA.
+  Evidência em docs/benchmarks/2026-12-18-pwa.md: duas versões reais na mesma URL, no Chrome 159 em localhost.
+  Instalação no Chrome feita pelo responsável humano. Decisão registrada em D-09 (VALIDANDO).
+  A primeira revisão (code-reviewer) rejeitou a entrega: a reinstalação da versão em uso apagava o cache dela, e uma
+  janela ainda carregando misturava versões quando outra aceitava a atualização. Corrigido e medido de novo.
+  Pendente: Safari ("Adicionar ao Dock" e atualização), do responsável humano; sem isso o primeiro critério está
+  atendido só no Chrome.

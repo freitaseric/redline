@@ -1,5 +1,5 @@
 """RL-011: writes the PWA icons (PNG) into the given directory. Generated from code at build time,
-so no binary asset is versioned (D-20). Origin: this repository; license: the project's.
+so no binary asset is versioned (D-20). Origin: this repository, no third-party material.
 Usage: python3 web/icons.py <out dir>
 """
 
