@@ -1,7 +1,7 @@
 ---
 id: RL-011
 title: Build PWA instalável
-status: BACKLOG
+status: IN_PROGRESS
 objective: Instalar o playground como PWA com atualização segura.
 context: D-09. Torna o playground instalável como PWA, com atualização segura de versões. Ver docs/PWA_STRATEGY.md.
 assignee: systems-architect

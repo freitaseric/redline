@@ -1,0 +1,48 @@
+    <!-- RL-011: PWA. web/build.sh injects this only into the builds without extras (production). -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <meta name="theme-color" content="#111111" />
+    <script>
+      // Registered after READY, so the precache does not compete with the boot download. A failure here
+      // only logs: the game runs without the service worker.
+      (() => {
+        if (!("serviceWorker" in navigator)) return;
+        // Chrome fires this when the page is installable (RL-011 evidence; the prompt is left to Chrome).
+        addEventListener("beforeinstallprompt", () => {
+          window.redlineInstallable = true;
+        });
+        const offer = (worker) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "Nova versão pronta: atualizar";
+          button.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:6;font:inherit;padding:6px 12px";
+          button.addEventListener("click", () => worker.postMessage("activate-update"));
+          document.body.append(button);
+        };
+        let reloading = false;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (reloading) return;
+          reloading = true;
+          location.reload();
+        });
+        addEventListener(
+          "redline-ready",
+          () => {
+            navigator.serviceWorker
+              .register("sw.js")
+              .then((reg) => {
+                // Only with a controller: on the first visit the new worker is the first version, not an update.
+                if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+                reg.addEventListener("updatefound", () => {
+                  const worker = reg.installing;
+                  worker.addEventListener("statechange", () => {
+                    if (worker.state === "installed" && navigator.serviceWorker.controller) offer(worker);
+                  });
+                });
+              })
+              .catch((error) => console.warn("redline pwa: service worker not registered", error));
+          },
+          { once: true },
+        );
+      })();
+    </script>

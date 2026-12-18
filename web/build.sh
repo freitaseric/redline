@@ -5,6 +5,8 @@
 # (feature bench, src/bench.rs) into dist/<backend>-bench/ with the benchmark panel of web/bench.html
 # (RL-010, stamped with the commit); open that build with ?bench.
 # "telemetry" (RL-006, D-24) adds the driving panel: dist/<backend>-telemetry/, and with both -telemetry-bench/.
+# Builds without extras (production) are also a PWA (RL-011, D-09): manifest, generated icons and a
+# service worker that precaches exactly the files of this build (web/sw.js).
 # DIST_DIR (default dist) changes the output root.
 set -eu
 cd "$(dirname "$0")/.."
@@ -88,7 +90,13 @@ done
 # Build version for the benchmark record; -dirty when tracked files differ from the commit.
 build_commit=$(git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
 if [ -n "$(git status --porcelain --untracked-files=no 2>/dev/null)" ]; then build_commit=$build_commit-dirty; fi
-awk -v commit="$build_commit" -v extras="$extras" '
+pwa=0
+if [ $want_telemetry = 0 ] && [ $want_bench = 0 ]; then pwa=1; fi
+awk -v commit="$build_commit" -v extras="$extras" -v pwa=$pwa '
+    /<!--@pwa-->/ {
+        if (pwa) while ((getline line < "web/pwa.html") > 0) print line
+        next
+    }
     /<!--@extras-->/ {
         n = split(extras, files, " ")
         for (i = 1; i <= n; i++)
@@ -97,6 +105,19 @@ awk -v commit="$build_commit" -v extras="$extras" '
     }
     { print }
 ' web/index.html > "$out/index.html"
+if [ $pwa = 1 ]; then
+    cp web/manifest.webmanifest "$out/"
+    python3 web/icons.py "$out"
+    # [path, SRI hash] of every file the worker precaches; the version is a hash of that list.
+    files=$(cd "$out" && for f in *; do
+        printf '["%s","sha256-%s"],' "$f" "$(openssl dgst -sha256 -binary "$f" | openssl base64 -A)"
+    done)
+    files="[${files%,}]"
+    version=$(printf '%s' "$files" | shasum -a 256 | cut -c1-16)
+    awk -v version="$version" -v files="$files" '{ gsub(/@version@/, version); gsub(/@files@/, files); print }' \
+        web/sw.js > "$out/sw.js"
+    echo "pwa version $version"
+fi
 if [ $want_telemetry = 0 ]; then
     status=0
     grep -rqi "telemetry" "$out" || status=$?

@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>REDLINE</title>
+    <!--@pwa-->
     <link rel="icon" href="data:," />
     <style>
       html,
@@ -202,6 +203,8 @@
         clearTimeout(stallTimer);
         loader.hidden = true;
         canvas.focus();
+        // RL-011: the PWA snippet (production only) registers the service worker after READY.
+        dispatchEvent(new Event("redline-ready"));
         if (bench)
           document.getElementById("result").textContent = benchCompiled
             ? "Medindo (5 s de aquecimento + 30 s)…"
