@@ -1,7 +1,7 @@
 ---
 id: RL-005
 title: 'Physics Spike: Rapier no navegador com veículo raycast mínimo'
-status: IN_PROGRESS
+status: VERIFY
 objective: Validar a integração de bevy_rapier3d 0.37.0 com Bevy 0.20.1, WASM e WebGL2, utilizando passo físico fixo e um veículo mínimo de quatro rodas raycast.
 context: D-02 e D-06; base de D-05 (limitações do controlador raycast). bevy_rapier3d 0.37.0 declara bevy ^0.20 e rapier3d ^0.36.1 (E1, E4). D-03 e D-22 inalteradas. Auditoria técnica do Vehicle Playground aprovada pelo responsável humano em 2026-12-17.
 assignee: vehicle-engineer
@@ -60,3 +60,25 @@ notes: |
   validação até a análise dos resultados.
   Tarefa reescrita a partir da auditoria do Vehicle Playground; RL-006 a RL-012 não foram alteradas.
   Branch task/RL-005-physics-spike, criada de c8022e0 (main = origin/main, contém RL-002 a RL-004).
+  Código: 28a7bb1 (Cargo.toml, Cargo.lock, src/physics.rs, src/main.rs, src/bench.rs). Docs: ddd12a4 e correções
+  pós-revisão. Relatório: docs/benchmarks/2026-12-17-physics-spike.md (+ captura do Chrome).
+  Verificado: cargo fmt --check; cargo check --locked; clippy -D warnings em nativo (padrão, bench) e wasm32
+  (webgl2, webgl2+bench, webgpu, webgpu+bench); cargo test --locked (7) e --features bench (9), incluindo os
+  testes headless (repouso, condução, parede, 30/60/144 FPS, repetição, max_delta); build nativo release (Metal,
+  15 s sem pânico); builds WASM de produção e benchmark em dist/rl005/ e base equivalente em dist/rl005-base/
+  (artefatos anteriores preservados); cargo tree e features (só dim3; rapier3d sem parallel; features do Bevy
+  inalteradas); .wasm Brotli 3.217.880 -> 3.934.342 (+716.462); Chrome 159.0.8154.108: READY, condução por
+  teclado (eventos mantidos sintéticos; toques reais de W), trava de 5 s (16 passos) e quadros +60 ms sem
+  explosão, física p95 0,2 ms por quadro (resolução 0,1 ms).
+  Não verificado (pendente do responsável humano, roteiro no relatório): Safari 27.3 (RL005-01, 06, 07, 08);
+  aba oculta real no Chrome e no Safari e CPU 4x no Chrome (RL005-07); condução com teclado físico mantido.
+  Leitura a aprovar: RL005-03 medido pela pose (velocidade derivada 0, deriva 0); o Velocity do Rapier informa
+  -0,0575 m/s vertical constante em repouso e current_vehicle_speed 0,0575 m/s (achado registrado).
+  D-02 e D-06 em VALIDANDO com recomendação de aceitar (ressalvas no relatório); limites para D-05 em E15.
+  D-03 e D-22 inalteradas. RL-006 a RL-012 não alteradas.
+  Revisão independente (code-reviewer, e00939e..ddd12a4): código ACCEPT com ressalvas, sem bloqueador; tarefa
+  não pode ir a ACCEPTED antes das pendências humanas. Corrigidos nos docs: evidência ad hoc do Velocity marcada,
+  limites da medição (ordem physics_begin/apply_input, quadros sem passo, fallback do resumo), citação do dt
+  pelo código, hash da base de benchmark, ressalva de resolução no PERFORMANCE_BUDGET, leitura do RL005-03.
+  Não corrigidos no código (baixo, documentados): ordem physics_begin/apply_input e fallback do resumo em
+  src/bench.rs, para não invalidar o artefato medido. .claude/launch.json segue local e fora dos commits.

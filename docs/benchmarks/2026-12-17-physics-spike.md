@@ -5,7 +5,7 @@ Validação de `bevy_rapier3d 0.37.0` com Bevy 0.20.1, WASM e WebGL2, com passo 
 ## Ambiente
 | Item | Valor |
 |------|-------|
-| Código | `28a7bb1` (branch `task/RL-005-physics-spike`, base `c8022e0`); build de benchmark com o log por segundo da revisão final do `src/bench.rs` |
+| Código | `28a7bb1` (branch `task/RL-005-physics-spike`, base `c8022e0`). O build de produção foi gerado antes da última edição do `src/bench.rs`, que não entra nele; o de benchmark, do código de `28a7bb1` |
 | Hardware / SO | Apple M5, 16 GB / macOS 27.3 |
 | Navegadores | Chrome 159.0.8154.108 (Claude in Chrome, DPR 2, viewport CSS 1275×831). Safari 27.3: **não executado** (pendente do responsável humano) |
 | Servidor | `python3 -m http.server` em localhost:8081 servindo `dist/`, sem compressão |
@@ -64,7 +64,7 @@ Crates novos compilados para `wasm32` (`cargo tree -e normal --prefix none`, 333
 - O orçamento hipotético de `.wasm` em Brotli (≤ 10 MB) continua folgado: 3,93 MB.
 - Produção sem instrumentação: `redlineBench` e `"redline bench"` ausentes (`grep` = 0 no `.js` e no `.wasm`).
 
-SHA-256 (produção RL-005): `redline_bg.wasm` `165ae13f2a5047d880f0c3ea7cb5706ac0ac70bc25d81c0544b740899ba0cbad`, `redline.js` `6d2375109978a1d7a4a2e0452e19534eb9b4eb720ec6e774cad80ed0b1fd54fc`. Benchmark final: `redline_bg.wasm` `60009d28bb56d33fcf25a31b75ecc06f8dba2f1451a717456e14ba7478c82da2`, `redline.js` `3e940a7c6dc248a80f905f83ccc1838387a14b27fe6f9f767a0db3cfadd21571`. Base produção: `redline_bg.wasm` `afe50d302496588034b5f1b02e39f1d2779857d891efaab34352207c55902340`.
+SHA-256 (produção RL-005): `redline_bg.wasm` `165ae13f2a5047d880f0c3ea7cb5706ac0ac70bc25d81c0544b740899ba0cbad`, `redline.js` `6d2375109978a1d7a4a2e0452e19534eb9b4eb720ec6e774cad80ed0b1fd54fc`. Benchmark final: `redline_bg.wasm` `60009d28bb56d33fcf25a31b75ecc06f8dba2f1451a717456e14ba7478c82da2`, `redline.js` `3e940a7c6dc248a80f905f83ccc1838387a14b27fe6f9f767a0db3cfadd21571`. Base produção: `redline_bg.wasm` `afe50d302496588034b5f1b02e39f1d2779857d891efaab34352207c55902340`. Base benchmark: `redline_bg.wasm` `9ea4a135fe7cf62058db0b6bd954a4e66d05eef9dbbc4d2bc5f952b942f9a440`.
 
 ## Testes headless (Medido, `cargo test --locked`)
 Os testes rodam o mesmo `add_simulation` com `MinimalPlugins + TransformPlugin`, sem janela nem renderizador, e `TimeUpdateStrategy::ManualDuration` para fixar a duração de cada quadro. **Investigado antes de assumir:** o plugin com `default-features = false` funciona sem render e sem `AssetPlugin`. A entrada é roteirizada **por tick físico** (`Tick` incrementado em `FixedUpdate`) e as amostras são tiradas depois de `PhysicsSet::Writeback`.
@@ -83,7 +83,7 @@ Roteiro `drive`: 2 s parado, 2 s acelerando, 2 s acelerando com esterço à esqu
 
 RL005-05 não exige igualdade entre WASM e nativo; isso não foi testado (D-18).
 
-**Achado sobre a velocidade em repouso.** Com o chassi parado (pose idêntica bit a bit por 10 s), o componente `Velocity` informa **−0,0575 m/s vertical constante**, e `current_vehicle_speed` informa 0,0575 m/s. O Rapier calcula essa velocidade como `linvel().length()`, incluindo a componente vertical (`rapier3d-0.36.1/src/control/ray_cast_vehicle_controller.rs:417`). A componente horizontal e a angular são 0. Uma caixa comum no mesmo mundo informa ~1e-7. A causa provável é o impulso de suspensão aplicado antes do passo, que se cancela com a gravidade dentro dele; **a causa não foi confirmada**. Por isso o RL005-03 é medido pela pose. Pelo `Velocity` do Rapier, a velocidade total ficaria acima de 0,01 m/s.
+**Achado sobre a velocidade em repouso.** Com o chassi parado (pose idêntica bit a bit por 10 s), o componente `Velocity` informa **−0,0575 m/s vertical constante**, e `current_vehicle_speed` informa 0,0575 m/s. O Rapier calcula essa velocidade como `linvel().length()`, incluindo a componente vertical (`rapier3d-0.36.1/src/control/ray_cast_vehicle_controller.rs:417`). A componente horizontal e a angular são 0; o sinal (−0,057480365 em y) e a comparação com uma caixa comum no mesmo mundo (~1e-7) vieram de um teste de depuração ad hoc que **não ficou no repositório** (o teste versionado imprime só a norma). A causa provável é o impulso de suspensão aplicado antes do passo, que se cancela com a gravidade dentro dele; **a causa não foi confirmada**. Por isso o RL005-03 é medido pela pose. Pelo `Velocity` do Rapier, a velocidade total ficaria acima de 0,01 m/s.
 
 ## RL005-06: controle no navegador (Medido no Chrome)
 Procedimento, com o build de benchmark (feature `bench`) que registra no console, uma vez por segundo, velocidade, posição, guinada, contatos e passos por quadro:
@@ -109,6 +109,7 @@ Acelera, vira à esquerda (guinada cresce) e à direita (decresce), freia e dá 
 - **Substitutos executados no Chrome (Medido):**
   - **Trava de 5 s da thread principal** (laço ocupado em JS), com o carro em ponto morto a 2,66 m/s. O quadro seguinte executou **16 passos** (limite de `max_delta` = 250 ms); o carro avançou só 2,37 m no intervalo; altura e contatos inalterados; nada explodiu. Os 4,75 s restantes foram descartados, como esperado.
   - **Quadros lentos:** +60 ms ocupados por quadro durante 6 s, com W+A mantidos. De 64 a 68 passos por segundo (o acumulador compensa); no máximo 4 passos por quadro; altura entre 0,852 e 0,856 m; 4 contatos; o carro chegou a 10,6 m/s em curva sem perder o controle.
+- **Repouso (RL005-03):** medido pela pose, não pelo `Velocity` do Rapier (ver o achado acima). Essa leitura do critério precisa de aprovação humana.
 - Conclusão provisória: com `max_delta` = 250 ms, um retorno de aba oculta se comporta como a trava de 5 s (até 16 passos e depois normal). A confirmação real depende do teste humano.
 
 ## RL005-08: desempenho (Medido no Chrome, 2 execuções)
@@ -120,6 +121,7 @@ Feature `bench`: tempo de parede de `physics_begin` (antes de `PhysicsSet::SyncB
 | Dirigindo com curvas e freio | 16,7 / 17,8 / 18,2 / 27,0 | 1919 | 0,1 / 0,2 / 1,5 | 0,1 / 0,2 / 0,3 / 1,5 | 27,7 MB |
 
 - **p95 de física por quadro: 0,2 ms**, contra a hipótese de 3 ms do orçamento. O frame time continua no teto do vsync, como na base (RL-004).
+- **Limites da medição:** `physics_begin` e `apply_input` não têm ordem entre si, então o mapeamento de entrada (desprezível) pode cair dentro da medição; `physics_frame_*` conta quadros sem passo como 0, o que puxa a mediana para baixo acima de 64 FPS (sem efeito a 60 Hz); sem passos registrados, o resumo por passo repete o por quadro (caso não ocorrido).
 - **Resolução:** o `performance.now()` do Chrome sem isolamento de origem é arredondado a 0,1 ms. Os valores estão no limite da resolução e servem só como ordem de grandeza (uma caixa, quatro paredes, um veículo). No Safari o arredondamento é mais grosso (não medido).
 - Memória linear: 27,7 MB; a base RL-003/RL-004 mediu 26,6 MB.
 - **Não verificado:** Safari; cena representativa (pista com malha de colisão, vários carros); CPU mais fraca que o M5.
@@ -146,7 +148,7 @@ Feature `bench`: tempo de parede de `physics_begin` (antes de `PhysicsSet::SyncB
   4. **O freio é um impulso máximo por passo** (N·s), dependente do `dt`. Ao mudar a frequência da física, os parâmetros de freio mudam de significado.
   5. **O chassi só acorda com `engine_force > 0`** (`ray_cast_vehicle_controller.rs:442`). Ré partindo do repouso com o corpo dormindo não funciona; o spike desliga o sono do chassi.
   6. **`current_vehicle_speed` inclui a componente vertical** e mostra 0,0575 m/s em repouso (achado acima).
-  7. **Os impulsos usam o `dt` do passo anterior**, segundo a documentação do `bevy_rapier3d`. Só é adequado com passo fixo.
+  7. **Os impulsos usam o `dt` do passo anterior:** `update_vehicle_controllers` lê `integration_parameters.dt` (`bevy_rapier3d-0.37.0/src/plugin/systems/vehicle_controller.rs:158`), que só é atribuído dentro do passo; no primeiro tick vale o `dt` padrão do Rapier. Só é adequado com passo fixo.
   8. **Esterço instantâneo.** Fica a cargo da RL-006 (rampa e sensibilidade à velocidade).
 
 ## Roteiro pendente para o responsável humano
