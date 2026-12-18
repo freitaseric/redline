@@ -18,7 +18,7 @@ Data: 2026-12-18. Fase 1 e D-05: [relatório da fase 1](2026-12-18-vehicle-playg
 ## RL006-08 telemetria
 - Snapshot igual ao estado direto do mesmo tick (teste headless, tolerância 1e-4 relativa): ok. Taxa por tempo simulado: 4,0 Hz em 30 s (tolerância ±10%): ok.
 - Produção sem painel nem ativação: `redlineTelemetry` com 0 ocorrências em `index.html`, `redline.js` e `redline_bg.wasm` das variantes `webgl2` e `webgl2-bench`; nas variantes telemetry, 2/2/1. Painel (`id="telemetry"`) só nas telemetry.
-- **Frequência real de 4 Hz no navegador:** Safari 27.3 (informado pelo responsável, aba visível, `redlineTelemetryStats`): 4,025 Hz, dentro de ±10%. Janela exata de medição e tempo de condução não informados. Chrome: não medido; no painel do app (Chrome ANGLE/Metal) o jogo rodou a 1,3 a 2,7 quadros por segundo, com o `max_delta` de 250 ms a simulação anda a ¼ do tempo real e deu 1 snapshot por segundo; é artefato do painel escondido ou em segundo plano, não do jogo. Para medir: abrir `dist/webgl2-telemetry/index.html` em aba visível, dirigir 30 s e, no console, `(s => s.calls / ((s.last - s.first) / 1000))(redlineTelemetryStats)`. O painel foi confirmado visualmente (valores, marcha R em ré, quatro rodas).
+- **Frequência real de 4 Hz no navegador:** Safari 27.3 (informado pelo responsável, aba visível, `redlineTelemetryStats`): 4,025 Hz, dentro de ±10%. Janela exata de medição e tempo de condução não informados. Chrome (informado pelo responsável, aba visível): 4 Hz ok, valor numérico e versão não informados. No painel do app (Chrome ANGLE/Metal), escondido, o jogo rodou a 1,3 a 2,7 quadros por segundo, com o `max_delta` de 250 ms a simulação anda a ¼ do tempo real e deu 1 snapshot por segundo; é artefato do painel escondido ou em segundo plano, não do jogo. Para medir: abrir `dist/webgl2-telemetry/index.html` em aba visível, dirigir 30 s e, no console, `(s => s.calls / ((s.last - s.first) / 1000))(redlineTelemetryStats)`. O painel foi confirmado visualmente (valores, marcha R em ré, quatro rodas).
 
 ## Tamanho do .wasm (otimizado com wasm-opt, bytes)
 | Variante | Tamanho | vs produção |
@@ -39,4 +39,4 @@ Brotli não medido (sem `brotli` na máquina). Dependências: só `ron` e `serde
 ## Não verificado
 - RL006-09: 5 min de condução e frame time p50/p95 no Chrome 159 e no Safari 27.3 (build de produção e bench) **não foram feitos**. O painel do app não dá tempo confiável (ver acima). Depende do responsável humano; o Safari 27.3 só carregou o build da fase 1 sem erro.
 - RL006-05 no Safari e no Chrome real (troca de aba com W apertado, scrollY, Cmd+R/L, F5): não informado.
-- Frequência de 4 Hz no Chrome (só o Safari foi medido), jitter visual em tela real e determinismo nativo contra WASM.
+- Valor numérico dos 4 Hz no Chrome (só informado como ok), jitter visual em tela real e determinismo nativo contra WASM.
