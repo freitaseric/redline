@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REDLINE</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #111; color: #eee; font: 16px system-ui, sans-serif; }
+    #stage { position: fixed; inset: 0; }
+    #status { position: fixed; top: 8px; left: 8px; }
+  </style>
+</head>
+<body>
+  <div id="stage"><canvas id="game"></canvas></div>
+  <div id="status" role="status">Carregando…</div>
+  <script type="module">
+    const status = document.getElementById("status");
+    // Called once by the Rust side. performance.now() counts from navigation start.
+    window.redlineReady = () => {
+      const ms = Math.round(performance.now());
+      status.textContent = `Pronto em ${ms} ms`;
+      console.info(`redline ready: ${ms} ms`);
+    };
+    try {
+      const { default: init } = await import("./redline.js");
+      await init();
+    } catch (error) {
+      status.textContent = `Falha ao iniciar o jogo: ${error.message ?? error}`;
+      console.error(error);
+    }
+  </script>
+</body>
+</html>

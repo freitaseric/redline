@@ -16,10 +16,15 @@ Restrições a tratar. Itens sem evidência são hipóteses (ver [DECISIONS](DEC
 | Falhas de boot | navegador sem suporte, rede, MIME errado, falta de memória: mensagem legível, nunca tela preta |
 | Áudio | Bevy documenta possível engasgo na web (thread única) |
 
-## Matriz de navegadores (proposta, nada testado)
-| Navegador | Prioridade | Disponível neste Mac |
-|-----------|-----------|----------------------|
-| Chrome desktop | 1 | 159.0.8154.60 |
-| Safari desktop | 2 | 27.3 |
-| Firefox desktop | 2 | não instalado |
-| Edge / Windows / Linux | 3 | sem ambiente |
+## Matriz de navegadores
+| Navegador | Prioridade | Neste Mac (macOS 27.3) | Testado (RL-002) |
+|-----------|-----------|------------------------|------------------|
+| Chrome desktop | 1 | 159.0.8154.60 | cena renderizada, console sem erros, WebGL2 |
+| Safari desktop | 2 | 27.3 | cena renderizada, console sem erros (informado pelo responsável humano, repetido no build atual); backend não registrado |
+| Firefox desktop | 2 | não instalado | não testado |
+| Edge / Windows / Linux | 3 | sem ambiente | não testado |
+
+"Testado" significa só o boot da cena 3D; FPS, memória, entrada e áudio não foram medidos.
+
+## Limitações conhecidas
+- **Sem WebGL2 a página fica em "Carregando…"**, sem mensagem: o renderizador entra em pânico depois que `init()` já resolveu, fora do `try/catch` de `web/index.html`. Reproduzido em Chromium com WebGL2 desativado. Contraria a linha "Falhas de boot"; correção prevista na RL-004.

@@ -6,7 +6,7 @@ Detalhes entram aqui depois que os spikes do primeiro marco confirmarem a stack.
 
 | Item               | Versão                                        | Situação                                             |
 | ------------------ | --------------------------------------------- | ---------------------------------------------------- |
-| bevy               | 0.20.1 (MSRV 1.97.1)                          | candidata                                            |
+| bevy               | 0.20.1 (MSRV 1.97.1)                          | compilada e executada (RL-002)                       |
 | bevy_rapier3d      | 0.37.0 (declara bevy ^0.20, rapier3d ^0.36.1) | compatibilidade declarada, não compilada             |
 | rapier3d           | 0.36.1                                        | candidata                                            |
 | wasm-bindgen / cli | 0.2.130                                       | CLI deve ter a mesma versão do crate no `Cargo.lock` |
@@ -20,7 +20,13 @@ Detalhes entram aqui depois que os spikes do primeiro marco confirmarem a stack.
 | wasm-bindgen CLI                | 0.2.130 | `cargo install --locked` |
 | wasm-opt (binaryen)             | 134     | `brew install binaryen`  |
 
-Teste feito: `rustc` → `.wasm` → `wasm-opt` → execução no Node. A etapa do `wasm-bindgen` falha sem o crate `wasm-bindgen` no código e só será exercitada na RL-002.
+Teste feito: `rustc` → `.wasm` → `wasm-opt` → execução no Node. A etapa do `wasm-bindgen` foi exercitada na RL-002 com o crate `wasm-bindgen =0.2.130`.
+
+## Build web (RL-002)
+
+`./web/build.sh` gera `dist/` (cargo → `wasm-bindgen --target web` → `wasm-opt -Os`). Servir com `python3 -m http.server 8080 --bind 127.0.0.1 -d dist`. Nativo: `cargo run --locked --release`. O script remapeia os caminhos locais e falha se algum sobrar nos artefatos.
+
+Features do Bevy (sem as padrão): `std`, `async_executor`, `bevy_asset`, `bevy_core_pipeline`, `bevy_log`, `bevy_pbr`, `bevy_render`, `bevy_window`, `bevy_winit`, `web`, `webgl2`. Medições: [benchmarks](benchmarks/2026-12-17-boot-cena-3d.md).
 
 ## Simulação
 
