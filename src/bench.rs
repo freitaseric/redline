@@ -1,8 +1,12 @@
 //! RL-003: frame-time benchmark, reported once after a warm-up and a fixed window.
+//! RL-005: physics time per fixed step and per frame in the same window.
 //! Compiled only with the `bench` feature (RL-004).
 
+use crate::physics::{Chassis, PHYSICS_HZ};
+use bevy::platform::time::Instant;
 use bevy::prelude::*;
 use bevy::render::renderer::RenderAdapterInfo;
+use bevy_rapier3d::prelude::{PhysicsSet, RayCastVehicleController};
 use std::time::Duration;
 
 const WARMUP: Duration = Duration::from_secs(5);
@@ -44,18 +48,109 @@ pub fn summarize(frame_ms: &mut [f32]) -> Option<Summary> {
     })
 }
 
+pub fn add(app: &mut App) {
+    app.init_resource::<PhysicsClock>()
+        .add_systems(
+            FixedUpdate,
+            (
+                physics_begin.before(PhysicsSet::SyncBackend),
+                physics_end.after(PhysicsSet::Writeback),
+            ),
+        )
+        .add_systems(Update, (log_vehicle, record_frames).chain());
+}
+
+/// Wall-clock time of Rapier's three sets (sync, step, writeback) in the fixed steps of one frame.
+#[derive(Resource)]
+pub struct PhysicsClock {
+    begin: Option<Instant>,
+    /// Step durations of the current frame, handed to the recorder in `Update`.
+    steps_ms: Vec<f32>,
+}
+
+impl Default for PhysicsClock {
+    fn default() -> Self {
+        Self {
+            begin: None,
+            // max_delta (250 ms) allows 16 steps per frame at 64 Hz.
+            steps_ms: Vec::with_capacity(32),
+        }
+    }
+}
+
+fn physics_begin(mut clock: ResMut<PhysicsClock>) {
+    clock.begin = Some(Instant::now());
+}
+
+fn physics_end(mut clock: ResMut<PhysicsClock>) {
+    if let Some(begin) = clock.begin.take() {
+        clock.steps_ms.push(begin.elapsed().as_secs_f32() * 1000.0);
+    }
+}
+
 #[derive(Default)]
 pub struct Recorder {
     start: Option<Duration>,
     frame_ms: Vec<f32>,
+    /// Physics time of each recorded frame (sum of its steps; 0 for frames without a step).
+    physics_frame_ms: Vec<f32>,
+    physics_step_ms: Vec<f32>,
     done: bool,
 }
 
 /// Records `Time<Real>` deltas of frames that start after WARMUP and end before WARMUP + WINDOW,
 /// counted from the first frame.
-pub fn record_frames(
+fn record_frames(
     time: Res<Time<Real>>,
     adapter: Option<Res<RenderAdapterInfo>>,
+    mut clock: ResMut<PhysicsClock>,
+    rec: Local<Recorder>,
+) {
+    // The fixed steps of this frame ran before Update; their times belong to this frame.
+    record(&time, adapter, &clock.steps_ms, rec);
+    clock.steps_ms.clear();
+}
+
+/// RL-005 browser check: once per second, the chassis state and the fixed steps per frame.
+fn log_vehicle(
+    time: Res<Time<Real>>,
+    clock: Res<PhysicsClock>,
+    chassis: Single<(&Transform, &RayCastVehicleController), With<Chassis>>,
+    mut last: Local<(Duration, usize, usize)>,
+) {
+    let (since, steps, max_steps) = &mut *last;
+    *steps += clock.steps_ms.len();
+    *max_steps = (*max_steps).max(clock.steps_ms.len());
+    let now = time.elapsed();
+    if now < *since + Duration::from_secs(1) {
+        return;
+    }
+    let (t, vehicle) = *chassis;
+    let contacts = vehicle
+        .wheels
+        .iter()
+        .filter(|w| w.state.is_in_contact)
+        .count();
+    let yaw = t.rotation.to_euler(EulerRot::YXZ).0.to_degrees();
+    info!(
+        "redline vehicle: t={:.1}s speed={:.2}m/s x={:.2} y={:.3} z={:.2} yaw={:.1}deg contacts={} steps={} max_steps_per_frame={}",
+        now.as_secs_f32(),
+        vehicle.current_vehicle_speed,
+        t.translation.x,
+        t.translation.y,
+        t.translation.z,
+        yaw,
+        contacts,
+        steps,
+        max_steps
+    );
+    *last = (now, 0, 0);
+}
+
+fn record(
+    time: &Time<Real>,
+    adapter: Option<Res<RenderAdapterInfo>>,
+    steps: &[f32],
     mut rec: Local<Recorder>,
 ) {
     if rec.done {
@@ -67,6 +162,9 @@ pub fn record_frames(
         None => {
             // Room for 30 s at 240 Hz, so the hot path never allocates.
             rec.frame_ms.reserve(8192);
+            rec.physics_frame_ms.reserve(8192);
+            // 30 s at 64 Hz plus catch-up steps.
+            rec.physics_step_ms.reserve(4096);
             rec.start = Some(now);
             now
         }
@@ -78,12 +176,24 @@ pub fn record_frames(
     }
     if since < WARMUP + WINDOW {
         rec.frame_ms.push(time.delta_secs() * 1000.0);
+        rec.physics_frame_ms.push(steps.iter().sum());
+        rec.physics_step_ms.extend_from_slice(steps);
         return;
     }
     rec.done = true;
     let Some(s) = summarize(&mut rec.frame_ms) else {
         return;
     };
+    let none = Summary {
+        frames: 0,
+        avg_fps: 0.0,
+        p50_ms: 0.0,
+        p95_ms: 0.0,
+        p99_ms: 0.0,
+        max_ms: 0.0,
+    };
+    let pf = summarize(&mut rec.physics_frame_ms).unwrap_or(none);
+    let ps = summarize(&mut rec.physics_step_ms).unwrap_or(Summary { ..pf });
     // `{:?}` escapes quotes and backslashes; enough for JSON with ASCII adapter strings.
     let (name, driver, driver_info, device, api) = adapter.map_or_else(Default::default, |a| {
         (
@@ -97,7 +207,9 @@ pub fn record_frames(
     let json = format!(
         concat!(
             r#"{{"backend":"{}","api":{:?},"adapter":{:?},"driver":{:?},"driver_info":{:?},"device_type":{:?},"#,
-            r#""warmup_s":{},"window_s":{},"frames":{},"avg_fps":{:.2},"p50_ms":{:.3},"p95_ms":{:.3},"p99_ms":{:.3},"max_ms":{:.3}}}"#
+            r#""warmup_s":{},"window_s":{},"frames":{},"avg_fps":{:.2},"p50_ms":{:.3},"p95_ms":{:.3},"p99_ms":{:.3},"max_ms":{:.3},"#,
+            r#""physics_hz":{},"physics_steps":{},"physics_step_p50_ms":{:.3},"physics_step_p95_ms":{:.3},"physics_step_max_ms":{:.3},"#,
+            r#""physics_frame_p50_ms":{:.3},"physics_frame_p95_ms":{:.3},"physics_frame_p99_ms":{:.3},"physics_frame_max_ms":{:.3}}}"#
         ),
         BACKEND,
         api,
@@ -113,6 +225,15 @@ pub fn record_frames(
         s.p95_ms,
         s.p99_ms,
         s.max_ms,
+        PHYSICS_HZ,
+        ps.frames,
+        ps.p50_ms,
+        ps.p95_ms,
+        ps.max_ms,
+        pf.p50_ms,
+        pf.p95_ms,
+        pf.p99_ms,
+        pf.max_ms,
     );
     info!("redline bench: {json}");
     #[cfg(target_arch = "wasm32")]
