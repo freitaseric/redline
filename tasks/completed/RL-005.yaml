@@ -85,3 +85,5 @@ notes: |
   Aceita pelo responsável humano em 2026-12-18, aceitando por escrito as pendências (Safari 27.3, aba oculta
   real, CPU 4x, teclado físico mantido) e a leitura do RL005-03 pela pose. D-02 e D-06 seguem em VALIDANDO
   até decisão explícita.
+  2026-12-18: o responsável humano rodou no Safari 27.3 e informou que funcionou perfeitamente; sem métricas,
+  backend nem log registrados.

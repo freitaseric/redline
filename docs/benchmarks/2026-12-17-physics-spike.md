@@ -7,7 +7,7 @@ Validação de `bevy_rapier3d 0.37.0` com Bevy 0.20.1, WASM e WebGL2, com passo 
 |------|-------|
 | Código | `28a7bb1` (branch `task/RL-005-physics-spike`, base `c8022e0`). O build de produção foi gerado antes da última edição do `src/bench.rs`, que não entra nele; o de benchmark, do código de `28a7bb1` |
 | Hardware / SO | Apple M5, 16 GB / macOS 27.3 |
-| Navegadores | Chrome 159.0.8154.108 (Claude in Chrome, DPR 2, viewport CSS 1275×831). Safari 27.3: **não executado** (pendente do responsável humano) |
+| Navegadores | Chrome 159.0.8154.108 (Claude in Chrome, DPR 2, viewport CSS 1275×831). Safari 27.3: funcionou segundo o responsável humano (2026-12-18); sem métricas, backend ou log registrados |
 | Servidor | `python3 -m http.server` em localhost:8081 servindo `dist/`, sem compressão |
 | Build | `DIST_DIR=dist/rl005 CARGO_TARGET_DIR=target/rl005 ./web/build.sh webgl2 [bench]`; base: o mesmo com `rl005-base` no commit `c8022e0` |
 | Versões | Bevy 0.20.1, bevy_rapier3d 0.37.0, rapier3d 0.36.1, parry3d 0.31.1, nalgebra 0.35.0, wasm-bindgen 0.2.130, rustc 1.99.0, wasm-opt 134, Node 26.11.1 (Brotli 11) |
@@ -34,11 +34,11 @@ Validação de `bevy_rapier3d 0.37.0` com Bevy 0.20.1, WASM e WebGL2, com passo 
 | Freio por roda | 40 N·s por passo | unidade do `brake` do Rapier (impulso máximo) |
 | Esterço máximo | 0,45 rad | aplicado de uma vez (sem rampa) |
 
-## RL005-01: compatibilidade (Medido no Chrome; Safari não executado)
+## RL005-01: compatibilidade (Medido no Chrome; Safari informado pelo responsável humano)
 - Build WASM WebGL2 compila (`./web/build.sh webgl2` e `webgl2 bench`, saída 0).
 - Chrome 159.0.8154.108: `INITIALIZING → READY` (1499 ms até `init()`, READY em 5302 ms na primeira carga; 263–711 ms nas seguintes), cena renderizada, adaptador `ANGLE (Apple, ANGLE Metal Renderer: Apple M5)`, backend `Gl`. Console: só os avisos já conhecidos de capacidades do WebGL2 (OIT, BackgroundMotionVectors, SSAO, Atmosphere); nenhum erro, nenhum aviso do Rapier.
 - Nativo (`cargo build --locked --release`, Metal): roda 15 s sem pânico nem aviso. Precisou rodar fora do sandbox de comandos (dentro dele, "Unable to find a GPU").
-- **Safari 27.3: não executado.** Pendente do responsável humano (roteiro abaixo).
+- **Safari 27.3:** o responsável humano rodou e informou que funcionou perfeitamente (2026-12-18). Sem números, backend nem log registrados; aba oculta e métricas `physics_*` no Safari continuam não medidas.
 
 ![Chrome 159, build de produção, após W+A](2026-12-17-physics-spike-chrome.jpg)
 
@@ -133,7 +133,7 @@ Feature `bench`: tempo de parede de `physics_begin` (antes de `PhysicsSet::SyncB
   - Física bem abaixo de 1 ms por quadro nesta cena.
   - Determinístico no mesmo binário.
   - **Ressalvas:**
-    - Safari não executado.
+    - Safari só informado pelo responsável humano, sem métricas.
     - Medição em cena trivial.
     - Upgrades do Bevy ficam dependentes do `bevy_rapier3d`.
 - **D-06 (passo fixo com renderização independente): recomendar ACEITAR a forma.**
