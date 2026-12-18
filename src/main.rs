@@ -42,7 +42,7 @@ fn main() {
             FixedUpdate,
             camera::follow_chassis.after(bevy_rapier3d::prelude::PhysicsSet::Writeback),
         )
-        .add_systems(Update, (input::read_keyboard, place_wheels));
+        .add_systems(Update, (input::read_devices, place_wheels));
     #[cfg(feature = "bench")]
     bench::add(&mut app);
     #[cfg(feature = "telemetry")]

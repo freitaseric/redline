@@ -31,7 +31,7 @@ src/
   data/vehicle_prototype.ron   # parâmetros provisórios (D-23), via include_str!
   physics.rs                   # mundo e passo fixo (D-06)
   vehicle.rs                   # parâmetros, dinâmica, máquina de marcha, resistência
-  input.rs                     # teclado e foco
+  input.rs                     # teclado, gamepad e foco
   track.rs                     # pista de testes em primitivas
   testkit.rs, experiments.rs   # só em testes: harness headless e experimentos E1 a E8
   camera.rs                    # câmera de acompanhamento, um passo por tick fixo

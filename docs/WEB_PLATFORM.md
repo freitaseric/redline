@@ -11,7 +11,7 @@ Restrições a tratar. Itens sem evidência são hipóteses (ver [DECISIONS](DEC
 | Threads | thread única; threads exigiriam SharedArrayBuffer e headers COOP/COEP (D-04) |
 | Aba oculta | `requestAnimationFrame` é suspenso ou reduzido: pausar, limitar delta ao voltar |
 | Teclado | capturar apenas com o canvas em foco; soltar teclas em `blur`; não sequestrar atalhos do navegador |
-| Gamepad | Gamepad API só expõe o controle após uma ação nele; tratar conexão e reconexão |
+| Gamepad | Gamepad API só expõe o controle após uma ação nele; tratar conexão e reconexão; no Safari 27.3 o controle não apareceu numa das duas rodadas ([RL-008](benchmarks/2026-12-18-gamepad.md)) |
 | Contexto gráfico | perda de contexto/dispositivo leva a mensagem e opção de recarregar (RL-004: `webglcontextlost` e `RenderErrorHandler`) |
 | Falhas de boot | navegador sem suporte, rede, MIME errado, falta de memória: mensagem legível, nunca tela preta. RL-004: loader INITIALIZING → READY/ERROR com READY sinalizado pelo runtime ([relatório](benchmarks/2026-12-17-loader-resiliencia.md)) |
 | Áudio | Bevy documenta possível engasgo na web (thread única) |
