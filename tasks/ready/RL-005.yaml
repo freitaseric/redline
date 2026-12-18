@@ -1,0 +1,62 @@
+---
+id: RL-005
+title: 'Physics Spike: Rapier no navegador com veículo raycast mínimo'
+status: IN_PROGRESS
+objective: Validar a integração de bevy_rapier3d 0.37.0 com Bevy 0.20.1, WASM e WebGL2, utilizando passo físico fixo e um veículo mínimo de quatro rodas raycast.
+context: D-02 e D-06; base de D-05 (limitações do controlador raycast). bevy_rapier3d 0.37.0 declara bevy ^0.20 e rapier3d ^0.36.1 (E1, E4). D-03 e D-22 inalteradas. Auditoria técnica do Vehicle Playground aprovada pelo responsável humano em 2026-12-17.
+assignee: vehicle-engineer
+reviewer: code-reviewer
+priority: P0
+dependencies:
+- RL-002
+- RL-004
+allowed_scope:
+- src/
+- Cargo.toml
+- Cargo.lock
+- docs/
+- tasks/
+constraints:
+- 'dependência aprovada: bevy_rapier3d =0.37.0 com default-features = false e só dim3; sem parallel, debug-render-3d, picking-backend, async-collider, to-bevy-mesh ou outra feature opcional'
+- sem avian3d nem outra dependência de física ou auxiliar sem autorização
+- RapierPhysicsPlugin in_fixed_schedule; Time<Fixed> a 64 Hz e TimestepMode::Fixed com dt = 1/64 e substeps = 1, sincronizados
+- chassi como corpo rígido dinâmico, quatro rodas raycast (RayCastVehicleController), sem corpos rígidos de roda
+- geometria provisória, piso estático, teclado mínimo; parâmetros experimentais documentados como provisórios
+- medição de física atrás da feature bench (padrão D-22); nada de medição no build de produção
+- 'fora de escopo: câmera chase, pista, barreiras elaboradas, menu, telemetria completa, painel visual, customização, transmissão, diferencial, modelo próprio de pneu'
+- sem metas de desempenho automotivo não aprovadas no GDD
+- não aceitar D-02 nem D-06 automaticamente; não alterar D-03 nem D-22
+acceptance_criteria:
+- 'RL005-01: build WASM WebGL2 compila e inicializa no Chrome 159 e no Safari 27.3'
+- 'RL005-02: dependências adicionadas, features ativas, cargo tree, .wasm bruto e Brotli e hashes registrados e comparados com a build-base em condições equivalentes'
+- 'RL005-03: chassi em repouso após assentamento com velocidade < 0,01 m/s, velocidade angular < 0,01 rad/s e deriva < 1 cm em 10 s'
+- 'RL005-04: mesmas entradas por tick físico com renderização a 30, 60 e 144 FPS e mesmo tempo simulado: posição final difere < 1%'
+- 'RL005-05: mesma simulação repetida no mesmo ambiente nativo, mesmas condições iniciais e ordem de criação: transforms comparados'
+- 'RL005-06: veículo responde a aceleração, frenagem e direção por teclado no navegador; procedimento e resultado registrados'
+- 'RL005-07: comportamento após aba oculta e retorno avaliado (Chrome e Safari quando possível); CPU 4x só no Chrome'
+- 'RL005-08: tempo de física por atualização com p50 e p95 registrado (feature bench); se p95 > 3 ms (hipótese), magnitude, investigação e recomendação'
+- 'RL005-09: recomendação fundamentada para D-02 e D-06 e limitações do controlador raycast para D-05'
+verification:
+- cargo fmt --check
+- cargo check --locked
+- cargo clippy --locked -- -D warnings (nativo e wasm32, com e sem bench)
+- cargo test --locked (inclui testes headless)
+- build nativo e build WASM WebGL2 (produção e bench)
+- cargo tree e inspeção das features ativas
+- execução manual no Chrome 159 e no Safari 27.3
+- medição de tamanho e de custo da física em docs/benchmarks/
+- ruby .agents/validate_tasks.rb
+autonomy: human_approval
+deliverables:
+- plugin de física e veículo raycast mínimo
+- testes headless
+- relatório em docs/benchmarks/
+- DECISIONS.md (D-02, D-06 em validação; limitações para D-05)
+notes: |
+  Aprovação humana explícita em 2026-12-17: adicionar bevy_rapier3d = { version = "=0.37.0",
+  default-features = false, features = ["dim3"] }, com Cargo.lock atualizado, só no escopo experimental da
+  RL-005. Proibidas as features parallel, debug-render-3d, picking-backend, async-collider, to-bevy-mesh e
+  qualquer outra opcional; proibido avian3d ou outro motor. A aprovação não adota o Rapier: D-02 segue em
+  validação até a análise dos resultados.
+  Tarefa reescrita a partir da auditoria do Vehicle Playground; RL-006 a RL-012 não foram alteradas.
+  Branch task/RL-005-physics-spike, criada de c8022e0 (main = origin/main, contém RL-002 a RL-004).
