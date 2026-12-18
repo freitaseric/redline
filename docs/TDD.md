@@ -48,7 +48,9 @@ Features do Bevy (sem as padrão): `std`, `async_executor`, `bevy_asset`, `bevy_
 
 Ações abstratas (`throttle`, `brake`, `steer`) alimentadas por teclado ou gamepad; touch poderá ser mais uma fonte. Ao perder foco, zerar entradas.
 
-Teclado da RL-006 (implementado): W ou seta para cima acelera, S ou seta para baixo freia e dá ré, A/D ou setas laterais esterçam. Gamepad e touch ficam de fora.
+Teclado da RL-006 (implementado): W ou seta para cima acelera, S ou seta para baixo freia e dá ré, A/D ou setas laterais esterçam. Touch fica de fora.
+
+Gamepad da RL-008 (implementado, D-13): RT acelera, LT freia e dá ré, analógico esquerdo esterça; ignorado quando a janela perde o foco. Mapeamento e limites no [relatório](benchmarks/2026-12-18-gamepad.md).
 
 Máquina de marcha (aprovada, H3; implementada com T1 a T14), estado explícito `Forward` ou `Reverse`. Entradas: estado atual, `v_long` com sinal (positivo para frente), intenção do jogador (W, S, os dois ou nenhum) e limiares. Sem temporizadores: nada depende de tempo decorrido entre trocas.
 - Limiares em m/s, configuráveis, provisórios e validados na leitura do RON (`hold ≥ engage`, todos ≥ 0): `reverse_engage_speed` (0,5) e `reverse_hold_speed` (0,6) para a ré; `forward_engage_speed` (0,5) e `forward_hold_speed` (0,6) para a marcha à frente. Os de entrada e de permanência por sentido podem diferir entre si (histerese assimétrica). Os 0,6 são só um ponto de partida sem medição; igualar `hold` a `engage` desliga a histerese.

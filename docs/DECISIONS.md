@@ -43,7 +43,6 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 | D-10 | Alcance do offline | teste de quota e despejo | prometer o que não funciona | só anunciar o testado | após M1 |
 | D-11 | Carregamento inicial mínimo + assets sob demanda | medição de boot | telas de espera longas | orçamento de boot | RL-004 (sem etapa de assets ainda: a cena é gerada em código; reavaliar quando houver assets) |
 | D-12 | Compressão de textura/geometria | suporte no Bevy e custo de decoder | memória e download | ganho líquido medido | M2 |
-| D-13 | Gamepad via `bevy_gilrs` funciona no navegador | Chrome e Safari com controle físico | mapeamento divergente | ações corretas e reconexão | RL-008 |
 | D-14 | Hospedagem estática com HTTPS, MIME, Brotli e headers | escolha de provedor (gasto e publicação: aprovação humana) | headers indisponíveis | atende D-04 e D-09 | após M1 |
 | D-15 | Armazenamento de save/config | comparar localStorage e IndexedDB | despejo de dados | sem perda em atualização | M2 |
 | D-16 | Matriz de navegadores | testes reais | suporte prometido sem teste | só listar o testado | RL-012 |
@@ -59,6 +58,7 @@ Web-first; PWA; desktop primeiro; mobile no futuro; nativo secundário.
 | D-01 | VALIDANDO | cena 3D no Chrome 159 (WebGL2) e no Safari 27.3 (informado pelo responsável humano; backend não registrado). Medições do build anterior ao remapeamento de caminhos: `.wasm` 3,2 MB (Brotli 11); boot 7,6 s na primeira carga em servidor local (meta a 50 Mbps não medida). [Registro](benchmarks/2026-12-17-boot-cena-3d.md) |
 | D-07 | VALIDANDO | `web/build.sh [webgl2\|webgpu] [bench]` (`cargo` + `wasm-bindgen` + `wasm-opt`), sem Trunk; dois backends em `dist/<backend>/` (RL-003), variante de benchmark em `dist/<backend>-bench/` (RL-004). SW gerado pelo mesmo script (RL-011) |
 | D-17 | VALIDANDO | mesmo código compila e roda nativo (Metal) e WASM; dois `cfg(target_arch = "wasm32")` em `src/main.rs` (módulo `web` e bloco com os sinais de pronto e de falha), código web em `src/web.rs` |
+| D-13 | VALIDANDO | RL-008: gamepad via `bevy_gilrs` (dependência aprovada pelo responsável humano em 2026-12-18). Com um controle Xbox físico, eixos, gatilhos analógicos e reconexão corretos no Chrome 159 e no Safari 27.3; numa primeira rodada o Safari não expôs o controle, causa não determinada. Outros controles não testados. [Relatório](benchmarks/2026-12-18-gamepad.md) |
 | D-09 | VALIDANDO | RL-011: Service Worker próprio (`web/sw.js`), um cache por versão com hash por arquivo e ativação só com aceite. Alternativa descartada: nomes com hash, que também protegeriam a primeira visita, mas mudam o loader, o benchmark e os testes de falha. No Chrome 159 a atualização foi atômica e uma publicação misturada foi recusada; sem worker (primeira visita ou recarga forçada) não há essa proteção. Safari não verificado. [Relatório](benchmarks/2026-12-18-pwa.md) |
 | D-08 | VALIDANDO | RL-004: loader em JS puro no `web/index.html`, sem framework nem bundler; estados e falhas testados no Chrome 159; Safari 27.3 só inicialização normal (READY em 1010 ms). [Relatório](benchmarks/2026-12-17-loader-resiliencia.md) |
 

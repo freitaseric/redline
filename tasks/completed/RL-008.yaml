@@ -1,0 +1,34 @@
+---
+id: RL-008
+title: Viabilidade de gamepad
+status: ACCEPTED
+objective: Verificar controle por gamepad no navegador.
+context: D-13. Precisa de um controle físico e de um humano para operá-lo.
+assignee: qa-engineer
+reviewer: human
+priority: P1
+dependencies:
+- RL-006
+allowed_scope:
+- src/
+- docs/
+- Cargo.toml
+- Cargo.lock
+constraints: []
+acceptance_criteria:
+- 'viabilidade determinada em Chrome e Safari, incluindo eixos, gatilhos e reconexão: funciona, ou a limitação está documentada com evidência'
+- D-13 atualizado
+verification:
+- teste manual com controle físico registrado
+autonomy: review_required
+deliverables:
+- mapeamento
+- relatório
+notes: |
+  Entregáveis: mapeamento e relatório em docs/benchmarks/2026-12-18-gamepad.md; suporte a controle em src/input.rs.
+  bevy_gilrs aprovado pelo responsável humano em 2026-12-18, que incluiu Cargo.toml e Cargo.lock no escopo.
+  Teste físico dele com controle Xbox: 12 etapas no Chrome 159 e no Safari 27.3. Na primeira rodada o Safari não expôs
+  o controle; causa não determinada. D-13 atualizada (VALIDANDO).
+  Aceita pelo responsável humano em 2026-12-18, que mandou integrar como estava. Sem concluir nesse momento: revisão
+  independente, e testes, clippy e builds da versão final (com a correção de foco). Antes dela, numa cópia, 43 testes e
+  clippy passaram. A correção de foco não foi verificada em navegador.

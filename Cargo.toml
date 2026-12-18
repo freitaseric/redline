@@ -17,6 +17,7 @@ bevy = { version = "=0.20.1", default-features = false, features = [
     "bevy_window",
     "bevy_winit",
     "web",
+    "bevy_gilrs", # RL-008 gamepad (D-13, human-approved 2026-12-18)
 ] }
 # RL-005 physics spike (human-approved, experimental): only dim3, no default features.
 bevy_rapier3d = { version = "=0.37.0", default-features = false, features = ["dim3"] }
