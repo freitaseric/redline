@@ -2,7 +2,8 @@
 # Builds one backend of the web version into dist/<backend>/ (RL-003: one backend per build).
 # Usage: web/build.sh [webgl2|webgpu] [bench] [telemetry]. Serve with: python3 -m http.server 8080 -d dist
 # Production is webgl2 without bench (D-03, RL-004). "bench" compiles the frame-time measurement
-# (feature bench, src/bench.rs) into dist/<backend>-bench/; open that build with ?bench.
+# (feature bench, src/bench.rs) into dist/<backend>-bench/ with the benchmark panel of web/bench.html
+# (RL-010, stamped with the commit); open that build with ?bench.
 # "telemetry" (RL-006, D-24) adds the driving panel: dist/<backend>-telemetry/, and with both -telemetry-bench/.
 # DIST_DIR (default dist) changes the output root.
 set -eu
@@ -76,19 +77,41 @@ wasm-opt -Os \
     --enable-nontrapping-float-to-int --enable-reference-types --enable-sign-ext \
     "$out/redline_bg.wasm" -o "$out/redline_bg.wasm"
 wc -c "$out/redline_bg.wasm"
-# The page is the same for every variant except the telemetry panel (D-24, D-22): production gets
-# the marker removed, so it carries no panel, no activation code and no redlineTelemetry.
-if [ $want_telemetry = 1 ]; then
-    [ -f web/telemetry.html ] || { echo "error: web/telemetry.html is missing" >&2; rm -rf "$out"; exit 1; }
-    awk '/<!--@extras-->/ { while ((getline line < "web/telemetry.html") > 0) print line; next } { print }' web/index.html > "$out/index.html"
-else
-    grep -v '<!--@extras-->' web/index.html > "$out/index.html"
-fi
+# The page is the same for every variant except the panels (D-24, D-22): web/telemetry.html and
+# web/bench.html are injected at the marker only into their variants, so production carries neither.
+extras=
+if [ $want_telemetry = 1 ]; then extras=web/telemetry.html; fi
+if [ $want_bench = 1 ]; then extras="$extras web/bench.html"; fi
+for extra in $extras; do
+    [ -f "$extra" ] || { echo "error: $extra is missing" >&2; rm -rf "$out"; exit 1; }
+done
+# Build version for the benchmark record; -dirty when tracked files differ from the commit.
+build_commit=$(git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
+if [ -n "$(git status --porcelain --untracked-files=no 2>/dev/null)" ]; then build_commit=$build_commit-dirty; fi
+awk -v commit="$build_commit" -v extras="$extras" '
+    /<!--@extras-->/ {
+        n = split(extras, files, " ")
+        for (i = 1; i <= n; i++)
+            while ((getline line < files[i]) > 0) { gsub(/@commit@/, commit, line); print line }
+        next
+    }
+    { print }
+' web/index.html > "$out/index.html"
 if [ $want_telemetry = 0 ]; then
     status=0
     grep -rqi "telemetry" "$out" || status=$?
     if [ "$status" -ne 1 ]; then
         echo "error: telemetry symbols found in the non-telemetry build $out/, or the check failed" >&2
+        rm -rf "$out"
+        exit 1
+    fi
+fi
+# The production page keeps RL-004's ?bench handling; the RL-010 panel and its import must not be there.
+if [ $want_bench = 0 ]; then
+    status=0
+    grep -rq -e "redlineBenchProgress" -e "bench-panel" "$out" || status=$?
+    if [ "$status" -ne 1 ]; then
+        echo "error: benchmark panel found in the non-bench build $out/, or the check failed" >&2
         rm -rf "$out"
         exit 1
     fi

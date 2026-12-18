@@ -1,5 +1,6 @@
 //! RL-003: frame-time benchmark, reported once after a warm-up and a fixed window.
 //! RL-005: physics time per fixed step and per frame in the same window.
+//! RL-010: once a second, the stats of the last second for the page's benchmark panel (web/bench.html).
 //! Compiled only with the `bench` feature (RL-004). Performance only: the vehicle-state log that lived
 //! here moved to the `telemetry` feature (RL-006 phase 2), which can change comparisons with the
 //! frame times of RL-003, RL-004 and RL-005.
@@ -13,6 +14,9 @@ use std::time::Duration;
 
 const WARMUP: Duration = Duration::from_secs(5);
 const WINDOW: Duration = Duration::from_secs(30);
+const PROGRESS: Duration = Duration::from_secs(1);
+/// Frames kept per progress second (over 1000 FPS would be needed to fill it).
+const PROGRESS_CAPACITY: usize = 1024;
 
 /// Backend chosen at compile time (bevy_render picks WebGPU when both features are on).
 pub const BACKEND: &str = if cfg!(feature = "webgpu") {
@@ -100,16 +104,112 @@ pub struct Recorder {
     done: bool,
 }
 
+/// Frame and physics times of the current second, for the live panel. Runs for the whole session,
+/// independent of the measurement window.
+pub struct Progress {
+    last: Option<Duration>,
+    frame_ms: Vec<f32>,
+    physics_ms: Vec<f32>,
+}
+
+impl Default for Progress {
+    fn default() -> Self {
+        Self {
+            last: None,
+            frame_ms: Vec::with_capacity(PROGRESS_CAPACITY),
+            physics_ms: Vec::with_capacity(PROGRESS_CAPACITY),
+        }
+    }
+}
+
+impl Progress {
+    /// Adds one frame; once PROGRESS has passed since the last report, returns the summaries of the
+    /// frame times and of the physics time per frame, and starts a new second.
+    pub fn push(
+        &mut self,
+        now: Duration,
+        frame_ms: f32,
+        physics_ms: f32,
+    ) -> Option<(Summary, Summary)> {
+        let last = *self.last.get_or_insert(now);
+        // shortcut: frames past PROGRESS_CAPACITY in one second are dropped (no allocation), raise it if a display passes 1000 FPS.
+        if self.frame_ms.len() < PROGRESS_CAPACITY {
+            self.frame_ms.push(frame_ms);
+            self.physics_ms.push(physics_ms);
+        }
+        if now - last < PROGRESS {
+            return None;
+        }
+        self.last = Some(now);
+        let summaries = summarize(&mut self.frame_ms).zip(summarize(&mut self.physics_ms));
+        self.frame_ms.clear();
+        self.physics_ms.clear();
+        summaries
+    }
+}
+
+/// One progress line for the page. `cost_ms` is the time the previous report took (summaries,
+/// JSON and the page's panel update).
+pub fn progress_json(
+    t_s: u64,
+    frames: &Summary,
+    physics: &Summary,
+    wasm_memory_bytes: usize,
+    cost_ms: f32,
+) -> String {
+    format!(
+        concat!(
+            r#"{{"t_s":{},"frames":{},"avg_fps":{:.2},"p50_ms":{:.3},"p95_ms":{:.3},"p99_ms":{:.3},"max_ms":{:.3},"#,
+            r#""physics_frame_p95_ms":{:.3},"physics_frame_max_ms":{:.3},"wasm_memory_bytes":{},"cost_ms":{:.3}}}"#
+        ),
+        t_s,
+        frames.frames,
+        frames.avg_fps,
+        frames.p50_ms,
+        frames.p95_ms,
+        frames.p99_ms,
+        frames.max_ms,
+        physics.p95_ms,
+        physics.max_ms,
+        wasm_memory_bytes,
+        cost_ms,
+    )
+}
+
 /// Records `Time<Real>` deltas of frames that start after WARMUP and end before WARMUP + WINDOW,
-/// counted from the first frame.
+/// counted from the first frame, and reports the progress of every second.
 fn record_frames(
     time: Res<Time<Real>>,
     adapter: Option<Res<RenderAdapterInfo>>,
     mut clock: ResMut<PhysicsClock>,
-    rec: Local<Recorder>,
+    mut rec: Local<Recorder>,
+    mut progress: Local<Progress>,
+    mut cost_ms: Local<f32>,
 ) {
+    let begin = Instant::now();
     // The fixed steps of this frame ran before Update; their times belong to this frame.
-    record(&time, adapter, &clock.steps_ms, rec);
+    let physics_ms = clock.steps_ms.iter().sum();
+    if let Some((frames, physics)) =
+        progress.push(time.elapsed(), time.delta_secs() * 1000.0, physics_ms)
+    {
+        #[cfg(target_arch = "wasm32")]
+        let memory = crate::web::linear_memory_bytes();
+        #[cfg(not(target_arch = "wasm32"))]
+        let memory = 0;
+        let json = progress_json(
+            time.elapsed().as_secs(),
+            &frames,
+            &physics,
+            memory,
+            *cost_ms,
+        );
+        #[cfg(target_arch = "wasm32")]
+        crate::web::report_bench_progress(&json);
+        #[cfg(not(target_arch = "wasm32"))]
+        debug!("redline bench progress: {json}");
+        *cost_ms = begin.elapsed().as_secs_f32() * 1000.0;
+    }
+    record(&time, adapter, &clock.steps_ms, &mut rec);
     clock.steps_ms.clear();
 }
 
@@ -117,7 +217,7 @@ fn record(
     time: &Time<Real>,
     adapter: Option<Res<RenderAdapterInfo>>,
     steps: &[f32],
-    mut rec: Local<Recorder>,
+    rec: &mut Recorder,
 ) {
     if rec.done {
         return;
@@ -220,6 +320,42 @@ mod tests {
             (50.0, 95.0, 99.0, 100.0)
         );
         assert!((s.avg_fps - 100.0 * 1000.0 / 5050.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn progress_reports_each_second_without_allocating() {
+        let mut progress = Progress::default();
+        let mut reports = Vec::new();
+        // 2.5 s at 62.5 FPS; every 4th frame ran one physics step of 0.5 ms.
+        for i in 0..=156u64 {
+            let now = Duration::from_millis(i * 16);
+            let physics = if i % 4 == 0 { 0.5 } else { 0.0 };
+            if let Some(r) = progress.push(now, 16.0, physics) {
+                reports.push(r);
+            }
+        }
+        assert_eq!(reports.len(), 2);
+        let (frames, physics) = &reports[0];
+        // First report at t = 1008 ms: frames 0..=63.
+        assert_eq!((frames.frames, frames.p95_ms), (64, 16.0));
+        assert!((frames.avg_fps - 62.5).abs() < 1e-3);
+        assert_eq!((physics.p50_ms, physics.max_ms), (0.0, 0.5));
+        assert_eq!(reports[1].0.frames, 63);
+        assert_eq!(progress.frame_ms.capacity(), PROGRESS_CAPACITY);
+        let json = progress_json(2, frames, physics, 65536, 0.1);
+        assert!(json.starts_with(r#"{"t_s":2,"frames":64,"#));
+        assert!(json.ends_with(r#""wasm_memory_bytes":65536,"cost_ms":0.100}"#));
+    }
+
+    #[test]
+    fn progress_drops_frames_past_its_capacity() {
+        let mut progress = Progress::default();
+        for _ in 0..PROGRESS_CAPACITY + 10 {
+            assert!(progress.push(Duration::ZERO, 0.5, 0.0).is_none());
+        }
+        let (frames, _) = progress.push(PROGRESS, 0.5, 0.0).unwrap();
+        assert_eq!(frames.frames, PROGRESS_CAPACITY);
+        assert_eq!(progress.frame_ms.capacity(), PROGRESS_CAPACITY);
     }
 
     #[test]

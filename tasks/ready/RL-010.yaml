@@ -1,7 +1,7 @@
 ---
 id: RL-010
 title: Telemetria e protocolo de benchmark
-status: BACKLOG
+status: IN_PROGRESS
 objective: Medir desempenho de forma reproduzível.
 context: 'D-19 e D-24. Finalidade própria: protocolo, coleta e exportação de benchmarks, só desempenho. A interface é o painel HTML da D-24, com o HTML por variante criado na RL-006; não mistura telemetria de condução com métricas de desempenho.'
 assignee: qa-engineer

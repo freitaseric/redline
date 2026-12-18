@@ -13,6 +13,9 @@ extern "C" {
     #[cfg(feature = "bench")]
     #[wasm_bindgen(js_name = redlineBench)]
     fn redline_bench(json: &str);
+    #[cfg(feature = "bench")]
+    #[wasm_bindgen(js_name = redlineBenchProgress)]
+    fn redline_bench_progress(json: &str);
     #[cfg(feature = "telemetry")]
     #[wasm_bindgen(js_name = redlineTelemetry)]
     fn redline_telemetry(json: &str);
@@ -28,6 +31,18 @@ pub fn report_telemetry(json: &str) {
 #[cfg(feature = "bench")]
 pub fn report_bench(json: &str) {
     redline_bench(json);
+}
+
+/// Hands the stats of the last second (JSON) to the benchmark panel (RL-010).
+#[cfg(feature = "bench")]
+pub fn report_bench_progress(json: &str) {
+    redline_bench_progress(json);
+}
+
+/// Size of the linear memory. It only grows: memory reserved by the allocator, not memory in use.
+#[cfg(feature = "bench")]
+pub fn linear_memory_bytes() -> usize {
+    core::arch::wasm32::memory_size::<0>() * 65536
 }
 
 /// Tells the page once that frames are running (third `Update`, so two frames were rendered).
