@@ -1,0 +1,53 @@
+    <!-- RL-011: PWA. web/build.sh injects this only into the builds without extras (production). -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <meta name="theme-color" content="#111111" />
+    <script>
+      // Registered after READY, so the precache does not compete with the boot download. A failure here
+      // only logs: the game runs without the service worker.
+      (() => {
+        if (!("serviceWorker" in navigator)) return;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Nova versão pronta: atualizar";
+        button.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:6;font:inherit;padding:6px 12px";
+        let accepted = false;
+        let ready = false;
+        // Another window may be in the middle of a race, and after READY it has all its files in memory:
+        // it keeps running. One still booting would get the rest of its files from the new version.
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (accepted || !ready) location.reload();
+        });
+        const offer = (worker) => {
+          button.onclick = () => {
+            accepted = true;
+            // Past "installed", another window already activated it.
+            if (worker.state === "installed") worker.postMessage("activate-update");
+            else location.reload();
+          };
+          document.body.append(button);
+        };
+        const watch = (worker) =>
+          worker?.addEventListener("statechange", () => {
+            // Without a controller this is the first version, not an update.
+            if (worker.state === "installed" && navigator.serviceWorker.controller) offer(worker);
+          });
+        const register = () =>
+          navigator.serviceWorker
+            .register("sw.js")
+            .then((reg) => {
+              if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+              watch(reg.installing);
+              reg.addEventListener("updatefound", () => watch(reg.installing));
+            })
+            .catch((error) => console.warn("redline pwa: service worker not registered", error));
+        addEventListener("redline-ready", () => {
+          ready = true;
+          register();
+        });
+        // An installed version that fails to boot still has to offer the fixed one.
+        addEventListener("redline-error", () => {
+          if (navigator.serviceWorker.controller) register();
+        });
+      })();
+    </script>

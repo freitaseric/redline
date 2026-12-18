@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>REDLINE</title>
+    <!--@pwa-->
     <link rel="icon" href="data:," />
     <style>
       html,
@@ -150,6 +151,7 @@
         reload.hidden = false;
         loaderText.setAttribute("role", "alert");
         reload.focus();
+        dispatchEvent(new Event("redline-error"));
       };
       // Called by the runtime's panic hook and render error handler (src/web.rs).
       window.redlineFail = (kind) => fail(kind);
@@ -202,6 +204,8 @@
         clearTimeout(stallTimer);
         loader.hidden = true;
         canvas.focus();
+        // RL-011: the PWA snippet (production only) listens to this and to redline-error.
+        dispatchEvent(new Event("redline-ready"));
         if (bench)
           document.getElementById("result").textContent = benchCompiled
             ? "Medindo (5 s de aquecimento + 30 s)…"
