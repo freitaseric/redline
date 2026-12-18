@@ -1,7 +1,7 @@
 ---
 id: RL-005
 title: 'Physics Spike: Rapier no navegador com veículo raycast mínimo'
-status: VERIFY
+status: ACCEPTED
 objective: Validar a integração de bevy_rapier3d 0.37.0 com Bevy 0.20.1, WASM e WebGL2, utilizando passo físico fixo e um veículo mínimo de quatro rodas raycast.
 context: D-02 e D-06; base de D-05 (limitações do controlador raycast). bevy_rapier3d 0.37.0 declara bevy ^0.20 e rapier3d ^0.36.1 (E1, E4). D-03 e D-22 inalteradas. Auditoria técnica do Vehicle Playground aprovada pelo responsável humano em 2026-12-17.
 assignee: vehicle-engineer
@@ -82,3 +82,6 @@ notes: |
   pelo código, hash da base de benchmark, ressalva de resolução no PERFORMANCE_BUDGET, leitura do RL005-03.
   Não corrigidos no código (baixo, documentados): ordem physics_begin/apply_input e fallback do resumo em
   src/bench.rs, para não invalidar o artefato medido. .claude/launch.json segue local e fora dos commits.
+  Aceita pelo responsável humano em 2026-12-18, aceitando por escrito as pendências (Safari 27.3, aba oculta
+  real, CPU 4x, teclado físico mantido) e a leitura do RL005-03 pela pose. D-02 e D-06 seguem em VALIDANDO
+  até decisão explícita.
